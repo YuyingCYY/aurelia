@@ -23,7 +23,7 @@
 
 ## 2. 設計文件導覽 (Document Index)
 
-本設計文件拆分為以下 7 份模組化文件，工程師可依負責領域直接查閱：
+本設計文件拆分為以下 8 份模組化文件，工程師可依負責領域直接查閱：
 
 | 編號 | 文件名稱 | 內容摘要 |
 | :--- | :--- | :--- |
@@ -34,6 +34,7 @@
 | **05** | [05-automation-and-scheduler.md](./05-automation-and-scheduler.md) | 排程引擎設計：台/美股收盤價抓取策略、外部公開資料源、匯率同步、固定收支自動入帳與資產快照 |
 | **06** | [06-ai-agent-and-skills.md](./06-ai-agent-and-skills.md) | Gemini AI Agent 整合架構、Skill/Tool Registry 定義、對話與一鍵分析流程、隱私與安全護欄 |
 | **07** | [07-frontend-and-ui-design.md](./07-frontend-and-ui-design.md) | 前端串接架構 (Caddy 同源分流、OpenAPI 型別同步、SSE)、狀態管理、跨裝置 PWA 動線、UI 設計系統與 AI 抽屜互動 |
+| **08** | [08-development-and-qa-guide.md](./08-development-and-qa-guide.md) | 開發執行指南：GitHub Flow 分支與 PR 推發規範、Phase 0–3 PR 級距 TODO 清單、四層測試完整性清單（單元／邊緣／整合／E2E）與 CI DoD |
 
 ---
 

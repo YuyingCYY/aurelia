@@ -16,3 +16,4 @@
 - [05. 自動化排程引擎設計](./docs/05-automation-and-scheduler.md)
 - [06. AI Agent 與 Skills 架構 (Gemini BYOK)](./docs/06-ai-agent-and-skills.md)
 - [07. 前端串接架構與 UI/UX 設計規範](./docs/07-frontend-and-ui-design.md)
+- [08. 開發執行指南、測試完整性清單與 Git 協作規範](./docs/08-development-and-qa-guide.md)
