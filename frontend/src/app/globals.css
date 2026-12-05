@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b0f17;
+  --foreground: #f8fafc;
+  --surface: #111827;
+  --border: #1f2937;
+  --accent: #eab308;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "tnum" on, "lnum" on;
+}
