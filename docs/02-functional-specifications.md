@@ -126,20 +126,20 @@
 
 ## 6. 資深設計師額外建議功能 (Recommended Value-Add Features)
 
-以下為個人資產管理系統中極具價值、且與現有架構高度互補的常見功能，建議納入 Phase 2 之後的規劃：
+以下為個人資產管理系統中極具價值、且與現有架構高度互補的常見功能，已全數依技術依賴排入各階段開發清單（詳見 [08-development-and-qa-guide.md](./08-development-and-qa-guide.md)）：
 
-1. **總淨資產儀表板 (Net Worth Dashboard)**
+1. **總淨資產儀表板 (Net Worth Dashboard)** — `Phase 2 · PR 2.4`
    - 將「現金/銀行帳戶餘額 + 股票投資總市值（依最新匯率換算為主幣別） - 尚未清償之貸款負債」整合為 **總淨資產 (Net Worth)**，並每日記錄快照，繪製長期財富成長曲線。
-2. **多帳戶管理與轉帳 (Accounts & Transfers)**
+2. **多帳戶管理與轉帳 (Accounts & Transfers)** — `Phase 1 · PR 1.2 & PR 1.3`
    - 區分「現金錢包、銀行活存、信用卡、台/美股交割戶」。
    - 支援「帳戶間轉帳」（如銀行轉錢到券商交割戶、繳信用卡費），轉帳不計入花費也不影響收支，避免重複計算。
-3. **預算控制與超支預警 (Budgeting & Alerts)**
+3. **預算控制與超支預警 (Budgeting & Alerts)** — `Phase 2 · PR 2.4（站內）` / `Phase 4 · PR 4.4（外部推播）`
    - 可針對「本月總花費」或「特定類別（如餐飲上限 12,000）」設定月預算。
-   - 當花費達 80% / 100% 時於站內通知（未來可串接 Telegram Bot / Discord Webhook / Email）。
-4. **多幣別自動換算 (Multi-Currency Support)**
+   - 當花費達 80% / 100% 時於站內通知（Phase 4 擴充串接 Telegram Bot / Discord Webhook / Email）。
+4. **多幣別自動換算 (Multi-Currency Support)** — `Phase 2 · PR 2.2 & PR 2.4`
    - 支援 TWD、USD、JPY、EUR 等多幣別記帳與持股；排程每日同步匯率，讓美股資產與出國花費能無縫折算為台幣總覽。
-5. **資料匯出與帳單匯入 (Export / Import)**
+5. **資料匯出與帳單匯入 (Export / Import)** — `Phase 4 · PR 4.1 & PR 4.3 / PR 4.4`
    - 一鍵匯出所有交易與持股為 CSV / Excel（便於報稅或個人備份）；支援匯入 CSV 對帳單。
-   - *台灣在地化延伸（Phase 4 選配）*：未來可串接財政部電子發票載具或利用 Gemini Multimodal 能力實作「**拍收據/發票照片自動記帳**」。
-6. **現金流與財務目標追蹤 (Financial Goals / Emergency Fund)**
-   - 設定儲蓄目標（例如「緊急預備金 30 萬」、「買房頭期款 200 萬」），自動追蹤達成率與預估達標月份。
+   - *台灣在地化與 AI 延伸*：利用 Phase 3 的 Gemini Multimodal 能力實作「**拍收據/發票照片自動記帳**」（PR 4.3），並於 PR 4.4 選配串接財政部電子發票載具。
+6. **現金流與財務目標追蹤 (Financial Goals / Emergency Fund)** — `Phase 4 · PR 4.2`
+   - 設定儲蓄目標（例如「緊急預備金 30 萬」、「買房頭期款 200 萬」），自動追蹤達成率與預估達標月份，並整合進 AI 現金流顧問 Skill。
