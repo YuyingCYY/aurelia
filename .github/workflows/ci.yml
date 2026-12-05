@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Go, sqlc & Migrations)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: aurelia
+          POSTGRES_PASSWORD: aurelia_test_password
+          POSTGRES_DB: aurelia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aurelia -d aurelia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: backend/go.sum
+
+      - name: Go vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: Go unit & edge-case tests
+        working-directory: backend
+        run: go test -race -coverprofile=coverage.out ./internal/...
+
+      - name: Go build
+        working-directory: backend
+        run: go build -o /tmp/aurelia-server ./cmd/server
+
+      - name: Install sqlc & verify generated code is up to date
+        working-directory: backend
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          sqlc generate
+          git diff --exit-code internal/db/sqlc
+
+      - name: Verify PostgreSQL migrations (up -> down -> up)
+        env:
+          DATABASE_URL: postgres://aurelia:aurelia_test_password@localhost:5432/aurelia_test?sslmode=disable
+        run: |
+          go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.2
+          migrate -path backend/internal/db/migrations -database "$DATABASE_URL" up
+          migrate -path backend/internal/db/migrations -database "$DATABASE_URL" down -all
+          migrate -path backend/internal/db/migrations -database "$DATABASE_URL" up
+
+  frontend:
+    name: Frontend (Next.js, OpenAPI & Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.9.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify OpenAPI types are up to date
+        working-directory: frontend
+        run: |
+          pnpm gen:api
+          git diff --exit-code src/types/api.generated.ts
+
+      - name: TypeScript typecheck
+        working-directory: frontend
+        run: pnpm typecheck
+
+      - name: ESLint
+        working-directory: frontend
+        run: pnpm lint
+
+      - name: Vitest unit tests
+        working-directory: frontend
+        run: pnpm test:unit
+
+      - name: Next.js production build
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: pnpm build
