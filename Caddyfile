@@ -1,0 +1,27 @@
+# Aurelia Reverse Proxy (Same-Origin Routing)
+# Local dev: AURELIA_SITE_ADDRESS=:80 (default)
+# Production: set AURELIA_SITE_ADDRESS=your-domain.com for automatic Let's Encrypt HTTPS
+
+{$AURELIA_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Route all backend API & AI SSE streaming requests to Go server
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			# Disable buffering so AI SSE events stream immediately
+			flush_interval -1
+		}
+	}
+
+	# Route all other traffic to Next.js frontend
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
