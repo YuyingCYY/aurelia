@@ -76,6 +76,13 @@ jobs:
           migrate -path backend/internal/db/migrations -database "$DATABASE_URL" down -all
           migrate -path backend/internal/db/migrations -database "$DATABASE_URL" up
 
+      - name: Go integration tests (PostgreSQL 16 + Redis 7)
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://aurelia:aurelia_test_password@localhost:5432/aurelia_test?sslmode=disable
+          REDIS_URL: redis://localhost:6379/0
+        run: go test -race -tags=integration ./internal/...
+
   frontend:
     name: Frontend (Next.js, OpenAPI & Vitest)
     runs-on: ubuntu-latest
