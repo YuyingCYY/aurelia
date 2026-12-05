@@ -34,31 +34,32 @@
 | **05** | [05-automation-and-scheduler.md](./05-automation-and-scheduler.md) | 排程引擎設計：台/美股收盤價抓取策略、外部公開資料源、匯率同步、固定收支自動入帳與資產快照 |
 | **06** | [06-ai-agent-and-skills.md](./06-ai-agent-and-skills.md) | Gemini AI Agent 整合架構、Skill/Tool Registry 定義、對話與一鍵分析流程、隱私與安全護欄 |
 | **07** | [07-frontend-and-ui-design.md](./07-frontend-and-ui-design.md) | 前端串接架構 (Caddy 同源分流、OpenAPI 型別同步、SSE)、狀態管理、跨裝置 PWA 動線、UI 設計系統與 AI 抽屜互動 |
-| **08** | [08-development-and-qa-guide.md](./08-development-and-qa-guide.md) | 開發執行指南：GitHub Flow 分支與 PR 推發規範、Phase 0–3 PR 級距 TODO 清單、四層測試完整性清單（單元／邊緣／整合／E2E）與 CI DoD |
+| **08** | [08-development-and-qa-guide.md](./08-development-and-qa-guide.md) | 開發執行指南：GitHub Flow 分支與 PR 推發規範、Phase 0–4 PR 級距 TODO 清單、四層測試完整性清單（單元／邊緣／整合／E2E）與 CI DoD |
 
 ---
 
 ## 3. 分階段開發路線圖 (Phased Roadmap)
 
-為降低初期開發風險並快速交付可用版本，建議採用三階段迭代（MVP → 自動化 → AI 智慧化）：
+為降低初期開發風險並快速交付可用版本，採用四階段迭代（MVP → 自動化 → AI 智慧化 → 延伸增強），各階段之 PR 級距實作 TODO 與測試驗收標準請見 [08-development-and-qa-guide.md](./08-development-and-qa-guide.md)：
 
 ```mermaid
 flowchart LR
     P1["Phase 1: Core MVP\n(4-6 週)"] --> P2["Phase 2: Automation & Wealth\n(4 週)"]
     P2 --> P3["Phase 3: AI Agent & Insights\n(3-4 週)"]
+    P3 --> P4["Phase 4: Growth & Localization\n(2-3 週)"]
 
     subgraph Phase1 [核心帳務與安全]
         A1[帳號驗證 JWT + 2FA]
-        A2[每日花費 CRUD + 類別/標籤]
+        A2[多帳戶 / 轉帳 + 每日花費與標籤]
         A3[年月與區間篩選 + 基礎圖表]
         A4[固定開銷與月薪/年薪覆寫]
     end
 
     subgraph Phase2 [股票與自動化引擎]
         B1[台/美股交易 CRUD 與損益計算]
-        B2[台美股收盤價 + 匯率排程]
+        B2[台美股收盤價 + 多幣別匯率排程]
         B3[固定收支自動入帳排程]
-        B4[總淨資產儀表板 + 預算預警]
+        B4[總淨資產儀表板 + 站內預算預警]
     end
 
     subgraph Phase3 [AI 智慧分析]
@@ -67,9 +68,17 @@ flowchart LR
         C3[消費分析 / 持股檢視 Skills]
         C4[個股新聞與財報一鍵簡報]
     end
+
+    subgraph Phase4 [延伸增強與在地化]
+        D1[CSV / Excel 匯出與帳單匯入]
+        D2[財務目標與緊急預備金追蹤]
+        D3[拍收據照片自動記帳 OCR]
+        D4[外部推播通知與台灣發票載具]
+    end
 ```
 
 ### 階段里程碑重點
-- **Phase 1 (Core MVP)**：完成安全底座、每日記帳（含預設類別與 Tag）、靈活的時間區間查詢與視覺化圖表、以及固定開銷/收入管理，達到可日常記帳的標準。
-- **Phase 2 (Automation & Wealth)**：導入背景排程引擎，完成台/美股持倉管理、收盤價自動同步、多幣別匯率換算、固定開銷自動產生帳目，並上線「總淨資產儀表板」。
+- **Phase 1 (Core MVP)**：完成安全底座、多帳戶與帳戶間轉帳、每日記帳（含預設類別與 Tag）、靈活的時間區間查詢與視覺化圖表、以及固定開銷/收入管理，達到可日常記帳的標準。
+- **Phase 2 (Automation & Wealth)**：導入背景排程引擎，完成台/美股持倉管理、收盤價自動同步、多幣別匯率換算、固定開銷自動產生帳目，並上線「總淨資產儀表板」與站內預算預警。
 - **Phase 3 (AI Agent & Insights)**：串接使用者自帶的 Gemini API Key，實作四大核心 Skills（花費診斷、現金流評估、持股健檢、個股即時新聞與財報簡報），並提供對話與一鍵分析按鈕。
+- **Phase 4 (Growth & Localization)**：補齊 CSV/Excel 匯出入、財務目標／緊急預備金追蹤、基於 Gemini Multimodal 的拍收據自動記帳，以及選配的外部預警推播（Telegram/Discord/Email）與台灣電子發票載具。

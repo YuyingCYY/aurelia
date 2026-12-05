@@ -2,7 +2,7 @@
 
 本文件為 **Aurelia** 的工程落地總指南，銜接 `01`～`07` 系統設計文件，明確定義：
 1. **Git 分支策略、適時推發節奏與 PR 規範（GitHub Flow）**
-2. **分階段（Phase 0–3）PR 級距的開發 TODO 清單**
+2. **分階段（Phase 0–4）PR 級距的開發 TODO 清單（含額外建議功能落點規劃）**
 3. **四層測試金字塔與完整性檢查清單（單元、邊緣、整合、前端與 E2E）**
 4. **CI 品質關卡與 Definition of Done (DoD)**
 
@@ -38,7 +38,7 @@ flowchart LR
     Remote -->|4. 開立 PR 套用模板| CI[GitHub Actions CI 全綠]
     CI -->|5. 自我審查 / AI Review| Merge[Squash & Merge 回 main]
     Merge -->|6. 刪除遠端與本地分支| Main
-    Main -->|7. Phase 完成時打 Tag| Release[v0.1.0-phase1 / v0.2.0-phase2 / v1.0.0]
+    Main -->|7. Phase 完成時打 Tag| Release[v0.1.0-phase1 / v0.2.0-phase2 / v1.0.0 / v1.1.0]
 ```
 
 ### 2.2 分支命名規範
@@ -86,15 +86,28 @@ flowchart LR
 4. **何時打 Release Tag？**
    - 每個 Phase 全部 PR 合併、整合/E2E 驗收通過後，於 `main` 上打 annotated tag 並推送：
      - Phase 0 完成：`git tag -a v0.0.1-scaffold -m "Phase 0: Infra, scaffold & CI"`
-     - Phase 1 完成：`git tag -a v0.1.0-phase1 -m "Phase 1: Core MVP (Auth, Ledger, Cashflow)"`
-     - Phase 2 完成：`git tag -a v0.2.0-phase2 -m "Phase 2: Stocks, Schedulers & Net Worth"`
+     - Phase 1 完成：`git tag -a v0.1.0-phase1 -m "Phase 1: Core MVP (Auth, Ledger, Transfers, Cashflow)"`
+     - Phase 2 完成：`git tag -a v0.2.0-phase2 -m "Phase 2: Stocks, Schedulers, Multi-Currency & Net Worth"`
      - Phase 3 完成：`git tag -a v1.0.0 -m "Phase 3: AI Agent BYOK & Skills"`
+     - Phase 4 完成：`git tag -a v1.1.0 -m "Phase 4: Export/Import, Financial Goals, Receipt OCR & Alerts"`
 
 ---
 
 ## 3. 分階段開發 TODO 清單 (Phased PR-Sized Roadmap)
 
 每個切片皆設計為**單一 PR 大小**，可直接照表建立分支、完成前後端與測試、開 PR 合併，逐一推進。
+
+### 額外建議功能（`docs/02` 第 6 節）之階段落點總覽
+
+| 建議功能 | 安排階段與 PR | 安排理由 |
+| :--- | :--- | :--- |
+| **多帳戶管理與轉帳** | **Phase 1**（PR 1.2 + PR 1.3） | `accounts` 與 `transactions.type = 'TRANSFER'` 屬於核心帳務底座，越早納入越能確保帳戶餘額與統計不重複計算，避免事後重構 |
+| **多幣別自動換算** | **Phase 2**（PR 2.2 + PR 2.4） | 依賴每日匯率排程 `sync_fx_rates` 與美股持倉換算，與 Phase 2 排程引擎一起落地最自然 |
+| **總淨資產儀表板** | **Phase 2**（PR 2.4） | 需整合現金帳戶、股票市值與貸款負債三方資料，作為 Phase 2 收尾里程碑 |
+| **預算控制與超支預警** | **Phase 2**（PR 2.4 站內預警）＋ **Phase 4**（PR 4.4 外部推播） | 站內 80%/100% 預算警示開發成本低且實用，先於 Phase 2 上線；Telegram/Discord/Email 外部通知延伸至 Phase 4 |
+| **資料匯出與帳單匯入 (CSV/Excel)** | **Phase 4**（PR 4.1） | 需同時涵蓋帳務與股票交易格式，等 Phase 1–2 Schema 穩定後一次實作最省返工 |
+| **現金流與財務目標追蹤** | **Phase 4**（PR 4.2） | 需仰賴完整的收支、淨資產與儲蓄率基礎，於 Phase 4 可直接連動 AI 現金流顧問 Skill |
+| **拍收據／發票照片自動記帳 & 台灣載具** | **Phase 4**（PR 4.3 + PR 4.4 選配） | 直接複用 Phase 3 已建置之 BYOK Gemini API Key（Multimodal 視覺辨識），不增加額外架構負擔 |
 
 ---
 
@@ -148,17 +161,18 @@ flowchart LR
 #### PR 1.2 — 多帳戶、類別與標籤管理
 - **建議分支**：`feat/accounts-categories-tags`
 - **實作項目**：
-  - [ ] 後端：`accounts`、`categories`、`tags` CRUD API，註冊新帳號時自動初始化預設類別（餐飲、交通、娛樂等）與預設帳戶
-  - [ ] 前端：帳戶與類別管理設定頁、標籤選擇與快速新建元件
+  - [ ] 後端：`accounts`（區分 `CASH`、`BANK`、`CREDIT_CARD`、`BROKERAGE`、`LOAN`）、`categories`、`tags` CRUD API，註冊新帳號時自動初始化預設類別（餐飲、交通、娛樂等）與預設帳戶
+  - [ ] 前端：帳戶管理頁（含即時帳戶餘額顯示）、類別管理設定頁、標籤選擇與快速新建元件
 - **必過驗證**：跨使用者 IDOR 測試、軟刪除／有關聯交易時刪除防護測試
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 1.3 — 每日花費 CRUD、多維篩選與快速記帳 UI
+#### PR 1.3 — 每日花費 CRUD、帳戶間轉帳與快速記帳 UI
 - **建議分支**：`feat/daily-expenses-crud`
 - **實作項目**：
   - [ ] 後端：`/api/v1/transactions` CRUD（含多標籤關聯、年月／自訂起訖日／類別／標籤／關鍵字篩選、分頁、總計彙整）
-  - [ ] 前端：`/expenses` 頁面、Desktop 表格＋快速新增彈窗、Mobile PWA 底部 `+` 記帳表單、快捷鍵 `P` 隱私模糊金額模式
-- **必過驗證**：金額精度（`NUMERIC(18,4)`）、複合篩選、分頁邊界與整合測試通過
+  - [ ] 後端：**帳戶間轉帳 (`type = 'TRANSFER'`)**（如銀行活存轉交割戶、繳信用卡費）：以 DB Transaction 原子更新轉出／轉入帳戶餘額，且**嚴格排除於花費與收入統計外**避免重複計算
+  - [ ] 前端：`/expenses` 頁面、Desktop 表格＋快速新增彈窗（支援支出／收入／轉帳分頁）、Mobile PWA 底部 `+` 記帳表單、快捷鍵 `P` 隱私模糊金額模式
+- **必過驗證**：金額精度（`NUMERIC(18,4)`）、轉帳不計入花費與雙邊餘額一致、複合篩選、分頁邊界與整合測試通過
 - **Git 檢查點**：Push → PR → Squash Merge
 
 #### PR 1.4 — 多維度花費統計與視覺化圖表
@@ -255,6 +269,48 @@ flowchart LR
 
 ---
 
+### Phase 4：Growth, Export & Localization — 延伸增強與在地化（目標 Tag：`v1.1.0`）
+
+> [!NOTE]
+> Phase 4 收斂 [02-functional-specifications.md](./02-functional-specifications.md) 第 6 節中屬於「進階加值」的功能；待 `v1.0.0` 核心系統穩定上線後依需求逐一推進。
+
+#### PR 4.1 — 資料匯出與帳單匯入 (CSV / Excel Export & Import)
+- **建議分支**：`feat/data-export-import-csv`
+- **實作項目**：
+  - [ ] 後端：交易紀錄與股票交易一鍵匯出為 CSV / Excel（串流寫出避免 1GB RAM 主機 OOM，並防範 CSV Formula Injection）
+  - [ ] 後端：CSV 對帳單匯入（支援欄位對應、匯入前預覽、交易去重指紋檢查、單一批次 DB Transaction 失敗全數回滾、`source = 'IMPORT'`）
+  - [ ] 前端：「設定 → 資料匯出與匯入」頁面（精靈式欄位對應與預覽確認表）
+- **必過驗證**：大筆數匯出記憶體邊界、CSV 惡意公式跳脫（`=`, `+`, `-`, `@`）、重複匯入去重與部分格式錯誤回滾測試全綠
+- **Git 檢查點**：Push → PR → Squash Merge
+
+#### PR 4.2 — 現金流與財務目標追蹤 (Financial Goals / Emergency Fund)
+- **建議分支**：`feat/financial-goals-tracker`
+- **實作項目**：
+  - [ ] 後端：新增 `financial_goals` Migration 與 CRUD API（目標名稱、目標金額、目前累積金額／綁定帳戶、目標日期），依近 3 個月平均月儲蓄自動推算「預估達標月份」
+  - [ ] 後端：擴充 AI `cashflow_and_debt_advisor` Skill，讓 AI 診斷時能一併評估財務目標達成進度
+  - [ ] 前端：財務目標進度卡片與專屬追蹤頁（達成率進度條、預估達標時間、與緊急預備金建議月數對照）
+- **必過驗證**：月儲蓄 ≤ 0 時不除以零且回傳「無法預估達標」、目標已達成（≥ 100%）顯示狀態測試全綠
+- **Git 檢查點**：Push → PR → Squash Merge
+
+#### PR 4.3 — 拍收據／發票照片自動記帳 (Gemini Multimodal OCR)
+- **建議分支**：`feat/ai-receipt-ocr-multimodal`
+- **實作項目**：
+  - [ ] 後端：`POST /api/v1/ai/receipt-parse`（複用 BYOK Gemini API Key 與 Multimodal 能力，解析收據／發票照片回傳結構化 JSON：品項、金額、日期、建議類別；照片僅於記憶體中處理、**不落地儲存**以維護隱私）
+  - [ ] 前端：快速記帳彈窗與 Mobile PWA 底部 `+` 頁加入「📷 拍收據自動填寫」按鈕，解析完成後自動回填表單供使用者核對送出
+- **必過驗證**：檔案大小上限（如 5MB）與 MIME Type 驗證、非收據或模糊圖片降級回傳、未綁定 Gemini Key 錯誤引導測試全綠
+- **Git 檢查點**：Push → PR → Squash Merge
+
+#### PR 4.4 — 外部預警推播與台灣電子發票載具串接（選配）
+- **建議分支**：`feat/external-alerts-and-tw-invoice`
+- **實作項目**：
+  - [ ] 後端：Notification Provider 抽象層（支援 Telegram Bot、Discord Webhook、Email），於預算達 80%/100%、貸款清償、排程連續失敗時發送非同步通知（Webhook URL 同採 AES-256-GCM 加密儲存）
+  - [ ] 後端（選配）：台灣財政部電子發票手機條碼載具定期同步草稿交易，供使用者一鍵確認入帳
+  - [ ] 前端：通知渠道設定與「發送測試通知」按鈕
+- **必過驗證**：Webhook 逾時／失效不影響主交易流程（Asynq 非同步重試）、敏感 Webhook URL 加密遮罩測試全綠
+- **Phase 4 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.1.0` 並推送
+
+---
+
 ## 4. 四層測試金字塔與完整性清單 (Comprehensive QA Checklist)
 
 ### 4.1 測試層級與覆蓋率目標
@@ -302,6 +358,8 @@ flowchart LR
 - [ ] 多筆小額除法與百分比加總的捨入誤差處理（確保無 `0.1 + 0.2 = 0.30000000000000004`）
 - [ ] MoM 比較時「上期金額為 0」的除零保護（回傳 `null` 或 `N/A`，不產生 `NaN` / `Inf`）
 - [ ] 多幣別換算時若當日匯率缺失，能安全降級取最近一個交易日匯率，若完全無匯率則回傳明確錯誤而非靜默當作 1:1
+- [ ] **帳戶間轉帳邊界**：轉出與轉入為同一帳戶時拒絕（`400`）；轉帳交易嚴格不計入月支出／月收入統計與預算額度，但兩邊帳戶餘額增減總和為 0
+- [ ] **財務目標與匯出入邊界（Phase 4）**：平均月儲蓄 ≤ 0 時預估達標月份回傳 `null`（防除零）；CSV 匯出對 `=`, `+`, `-`, `@` 開頭欄位進行 Formula Injection 跳脫；CSV 匯入中途發生格式錯誤時整個批次交易完整回滾
 
 #### B. 時間、日曆與時區邊界
 - [ ] 固定開銷設定 `billing_day = 31`：在 4/6/9/11 月自動對齊 30 號；平年 2 月對齊 28 號；**閏年（如 2028）2 月對齊 29 號**
@@ -334,6 +392,7 @@ flowchart LR
 - [ ] **Tool Calling 無限迴圈保護**：模擬 LLM 連續請求呼叫 Tool 超過 5 輪時強制中斷並回傳安全訊息
 - [ ] **無帳務資料防幻覺**：當月無任何消費紀錄時，Skill 回傳空摘要結構，確認 Orchestrator 不會出錯
 - [ ] **SSE 中途中斷**：前端取消請求（`context.Canceled`）時，後端立即終止 Gemini 請求並釋放 Goroutine，避免記憶體洩漏
+- [ ] **收據照片 OCR 邊界（Phase 4）**：拒絕超過大小上限或非圖片格式（JPEG/PNG/WebP）之檔案；照片不寫入磁碟；模糊圖片回傳友善提示而非寫入錯誤金額
 
 ---
 
@@ -394,7 +453,7 @@ flowchart LR
 
 ### 5.3 階段發版 (Phase Release) 的 DoD
 
-每完成一個 Phase（準備打 `v0.1.0-phase1`、`v0.2.0-phase2`、`v1.0.0`）前額外確認：
+每完成一個 Phase（準備打 `v0.1.0-phase1`、`v0.2.0-phase2`、`v1.0.0`、`v1.1.0`）前額外確認：
 - [ ] 該階段所有 PR 切片已 Squash Merge 回 `main`
 - [ ] Playwright E2E 對應旅程全數通過
 - [ ] 以 `docker compose up --build` 完整啟動整套系統，透過 `docker stats` 確認所有容器總記憶體占用符合 **1GB RAM 低規主機預算**
