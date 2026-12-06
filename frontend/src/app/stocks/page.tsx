@@ -1,0 +1,380 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Star, Trash2, X } from "lucide-react";
+import { MoneyAmount } from "@/components/ui/money-amount";
+import { ApiClientError } from "@/lib/api-client";
+import {
+  createStockTxSchema,
+  stocksApi,
+  type StockAction,
+  type StockMarket,
+} from "@/lib/stocks";
+import { cn } from "@/lib/utils";
+
+function todayISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+export default function StocksPage() {
+  const qc = useQueryClient();
+  const [marketFilter, setMarketFilter] = useState<"ALL" | StockMarket>("ALL");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Trade modal form
+  const [symbol, setSymbol] = useState("");
+  const [market, setMarket] = useState<StockMarket>("TW");
+  const [securityName, setSecurityName] = useState("");
+  const [action, setAction] = useState<StockAction>("BUY");
+  const [shares, setShares] = useState("");
+  const [price, setPrice] = useState("");
+  const [fee, setFee] = useState("0");
+  const [tax, setTax] = useState("0");
+  const [txDate, setTxDate] = useState(todayISO);
+  const [note, setNote] = useState("");
+
+  // Watchlist form
+  const [wlSymbol, setWlSymbol] = useState("");
+  const [wlMarket, setWlMarket] = useState<StockMarket>("US");
+
+  const holdingsQuery = useQuery({
+    queryKey: ["stocks", "holdings", marketFilter],
+    queryFn: () => stocksApi.listHoldings(marketFilter),
+  });
+  const watchlistQuery = useQuery({
+    queryKey: ["stocks", "watchlist"],
+    queryFn: stocksApi.listWatchlist,
+  });
+
+  const createTradeMut = useMutation({
+    mutationFn: stocksApi.createTransaction,
+    onSuccess: () => {
+      setModalOpen(false);
+      setSymbol("");
+      setSecurityName("");
+      setShares("");
+      setPrice("");
+      setFee("0");
+      setTax("0");
+      setNote("");
+      setFormError(null);
+      void qc.invalidateQueries({ queryKey: ["stocks"] });
+    },
+    onError: (err) => setFormError(err instanceof ApiClientError ? err.message : "新增股票交易失敗"),
+  });
+
+  const addWlMut = useMutation({
+    mutationFn: stocksApi.addWatchlist,
+    onSuccess: () => {
+      setWlSymbol("");
+      void qc.invalidateQueries({ queryKey: ["stocks", "watchlist"] });
+    },
+  });
+
+  const removeWlMut = useMutation({
+    mutationFn: stocksApi.removeWatchlist,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["stocks", "watchlist"] }),
+  });
+
+  const handleTradeSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    const parsed = createStockTxSchema.safeParse({
+      symbol: symbol.toUpperCase(),
+      market,
+      security_name: securityName || undefined,
+      action,
+      shares,
+      price,
+      fee: fee || "0",
+      tax: tax || "0",
+      tx_date: txDate,
+      note: note || undefined,
+    });
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? "請檢查股票交易欄位");
+      return;
+    }
+    createTradeMut.mutate(parsed.data);
+  };
+
+  const handleWatchlistSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!wlSymbol.trim()) return;
+    addWlMut.mutate({ symbol: wlSymbol.trim().toUpperCase(), market: wlMarket });
+  };
+
+  return (
+    <section className="mx-auto max-w-5xl space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-50">台 / 美股投資組合</h1>
+          <p className="text-sm text-slate-400">支援加權平均成本法、美股小數股、台股零股與未實現損益追蹤。</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+        >
+          <Plus className="h-4 w-4" />
+          新增交易紀錄
+        </button>
+      </header>
+
+      {/* Market Tabs */}
+      <div className="flex gap-2">
+        {(["ALL", "TW", "US"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMarketFilter(m)}
+            className={cn(
+              "rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors",
+              marketFilter === m
+                ? "bg-amber-500 text-slate-950"
+                : "border border-slate-800 bg-[#111827] text-slate-300 hover:border-slate-600",
+            )}
+          >
+            {m === "ALL" ? "全部市場" : m === "TW" ? "台股 (TW)" : "美股 (US)"}
+          </button>
+        ))}
+      </div>
+
+      {/* Holdings Table */}
+      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#111827]">
+        {holdingsQuery.data?.length ? (
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-800 text-xs text-slate-400">
+              <tr>
+                <th className="px-4 py-3">標的</th>
+                <th className="px-4 py-3 text-right">持股數</th>
+                <th className="px-4 py-3 text-right">均價</th>
+                <th className="px-4 py-3 text-right">最新收盤</th>
+                <th className="px-4 py-3 text-right">總成本</th>
+                <th className="px-4 py-3 text-right">未實現損益</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {holdingsQuery.data.map((h) => {
+                const pnlNum = h.unrealized_pnl ? Number(h.unrealized_pnl) : 0;
+                return (
+                  <tr key={h.symbol} className="hover:bg-slate-900/50">
+                    <td className="px-4 py-3">
+                      <Link href={`/stocks/${encodeURIComponent(h.symbol)}`} className="group block">
+                        <span className="font-semibold text-amber-300 group-hover:underline">{h.symbol}</span>
+                        <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                          {h.market}
+                        </span>
+                        <p className="text-xs text-slate-400">{h.name}</p>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-200">{Number(h.held_shares)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <MoneyAmount value={h.avg_cost} currency={h.currency} className="text-slate-200" />
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-200">
+                      {h.latest_price ? `${h.currency} ${h.latest_price}` : "待同步"}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <MoneyAmount value={h.cost_basis} currency={h.currency} className="text-slate-300" />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {h.unrealized_pnl ? (
+                        <span className={cn("font-semibold", pnlNum >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                          <MoneyAmount value={h.unrealized_pnl} currency={h.currency} />
+                          {h.return_percent && <span className="ml-1 text-xs">({h.return_percent}%)</span>}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p className="p-8 text-center text-sm text-slate-400">尚無持股紀錄，點擊右上角「新增交易紀錄」開始追蹤。</p>
+        )}
+      </div>
+
+      {/* Watchlist */}
+      <div className="rounded-xl border border-slate-800 bg-[#111827] p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Star className="h-4 w-4 text-amber-400" />
+          <h2 className="text-base font-semibold text-slate-100">關注清單 (Watchlist)</h2>
+        </div>
+
+        <form onSubmit={handleWatchlistSubmit} className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={wlSymbol}
+            onChange={(e) => setWlSymbol(e.target.value)}
+            placeholder="輸入代號（如 0050.TW 或 AAPL）"
+            className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm uppercase text-slate-100"
+          />
+          <select
+            value={wlMarket}
+            onChange={(e) => setWlMarket(e.target.value as StockMarket)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          >
+            <option value="TW">台股 (TW)</option>
+            <option value="US">美股 (US)</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
+          >
+            加入關注
+          </button>
+        </form>
+
+        <div className="flex flex-wrap gap-2">
+          {watchlistQuery.data?.map((w) => (
+            <span
+              key={w.symbol}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-200"
+            >
+              <Link href={`/stocks/${encodeURIComponent(w.symbol)}`} className="font-semibold text-amber-300 hover:underline">
+                {w.symbol}
+              </Link>
+              <span className="text-slate-400">{w.market}</span>
+              <button
+                type="button"
+                onClick={() => removeWlMut.mutate(w.symbol)}
+                aria-label={`移除關注 ${w.symbol}`}
+                className="text-slate-500 hover:text-rose-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Add Stock Trade Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#111827] p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-50">新增股票交易</h2>
+              <button type="button" onClick={() => setModalOpen(false)} aria-label="關閉">
+                <X className="h-5 w-5 text-slate-400 hover:text-slate-100" />
+              </button>
+            </div>
+
+            {formError && (
+              <div role="alert" className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleTradeSubmit} className="mt-4 space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={symbol}
+                  onChange={(e) => setSymbol(e.target.value)}
+                  placeholder="代號 (2330.TW / NVDA)"
+                  required
+                  className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-slate-100"
+                />
+                <select
+                  value={market}
+                  onChange={(e) => setMarket(e.target.value as StockMarket)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                >
+                  <option value="TW">台股 (TW)</option>
+                  <option value="US">美股 (US)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={securityName}
+                  onChange={(e) => setSecurityName(e.target.value)}
+                  placeholder="名稱（選填，如 台積電）"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                />
+                <select
+                  value={action}
+                  onChange={(e) => setAction(e.target.value as StockAction)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                >
+                  <option value="BUY">買進 (BUY)</option>
+                  <option value="SELL">賣出 (SELL)</option>
+                  <option value="DIVIDEND">現金股利 (DIVIDEND)</option>
+                  <option value="STOCK_DIVIDEND">股票股利 (STOCK_DIVIDEND)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={shares}
+                  onChange={(e) => setShares(e.target.value)}
+                  placeholder="股數（支援小數）"
+                  required
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="單價"
+                  required
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={fee}
+                  onChange={(e) => setFee(e.target.value)}
+                  placeholder="手續費"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={tax}
+                  onChange={(e) => setTax(e.target.value)}
+                  placeholder="證交稅"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                />
+                <input
+                  type="date"
+                  value={txDate}
+                  onChange={(e) => setTxDate(e.target.value)}
+                  required
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                />
+              </div>
+
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="備註（選填）"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              />
+
+              <button
+                type="submit"
+                disabled={createTradeMut.isPending}
+                className="w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+              >
+                {createTradeMut.isPending ? "儲存中..." : "儲存交易"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
