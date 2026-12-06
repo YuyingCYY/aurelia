@@ -25,8 +25,194 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, display_name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                display_name: { type: string }
+                base_currency: { type: string }
+                timezone: { type: string }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResultEnvelope"
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Logged in or 2FA required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResultEnvelope"
+  /auth/login/2fa:
+    post:
+      operationId: login2FA
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_token, code]
+              properties:
+                challenge_token: { type: string }
+                code: { type: string }
+      responses:
+        "200":
+          description: Authenticated with 2FA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResultEnvelope"
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [Auth]
+      responses:
+        "200":
+          description: Refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResultEnvelope"
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [Auth]
+      responses:
+        "200":
+          description: Logged out
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [Auth]
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserEnvelope"
+  /auth/sessions:
+    get:
+      operationId: listSessions
+      tags: [Auth]
+      responses:
+        "200":
+          description: Active sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionListEnvelope"
+  /auth/sessions/{id}:
+    delete:
+      operationId: revokeSession
+      tags: [Auth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Session revoked
+  /auth/2fa/setup:
+    post:
+      operationId: setup2FA
+      tags: [Auth]
+      responses:
+        "200":
+          description: TOTP secret generated
+  /auth/2fa/verify:
+    post:
+      operationId: verify2FA
+      tags: [Auth]
+      responses:
+        "200":
+          description: 2FA enabled and recovery codes issued
+  /auth/2fa/disable:
+    post:
+      operationId: disable2FA
+      tags: [Auth]
+      responses:
+        "200":
+          description: 2FA disabled
 components:
   schemas:
+    UserDTO:
+      type: object
+      required: [id, email, display_name, base_currency, timezone, totp_enabled]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        display_name: { type: string }
+        base_currency: { type: string }
+        timezone: { type: string }
+        totp_enabled: { type: boolean }
+    AuthResult:
+      type: object
+      required: [requires_2fa]
+      properties:
+        requires_2fa: { type: boolean }
+        challenge_token: { type: string }
+        access_token: { type: string }
+        user: { $ref: "#/components/schemas/UserDTO" }
+    SessionDTO:
+      type: object
+      required: [id, device_info, ip_address, expires_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        device_info: { type: string }
+        ip_address: { type: string }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    AuthResultEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data: { $ref: "#/components/schemas/AuthResult" }
+    UserEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data: { $ref: "#/components/schemas/UserDTO" }
+    SessionListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/SessionDTO" }
     Meta:
       type: object
       required: [page, page_size, total]

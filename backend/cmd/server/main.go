@@ -11,42 +11,20 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/YuyingCYY/aurelia/backend/internal/config"
 	"github.com/YuyingCYY/aurelia/backend/internal/middleware"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/auth"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/cache"
+	"github.com/YuyingCYY/aurelia/backend/internal/platform/crypto"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/db"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/httpx"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/logger"
 )
 
-func main() {
-	cfg, err := config.Load()
-	if err != nil {
-		slog.Error("failed to load config", slog.Any("error", err))
-		os.Exit(1)
-	}
-
-	log := logger.New(cfg.AppEnv)
-	if cfg.AppEnv == "production" {
-		gin.SetMode(gin.ReleaseMode)
-	}
-
-	ctx := context.Background()
-	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
-	if err != nil {
-		log.Error("failed to connect postgres", slog.Any("error", err))
-		os.Exit(1)
-	}
-	defer pool.Close()
-
-	redisClient, err := cache.NewRedis(ctx, cfg.RedisURL)
-	if err != nil {
-		log.Error("failed to connect redis", slog.Any("error", err))
-		os.Exit(1)
-	}
-	defer func() { _ = redisClient.Close() }()
-
+func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redisClient *redis.Client, cipher *crypto.Cipher) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery(), middleware.RequestLogger(log))
 
@@ -72,6 +50,49 @@ func main() {
 		}
 		httpx.OK(c, status)
 	})
+
+	tokenMgr := auth.NewTokenManager(cfg.JWTSecret)
+	authSvc := auth.NewService(pool, tokenMgr, cipher)
+	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
+	authHandler.RegisterRoutes(v1, redisClient)
+
+	return router
+}
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("failed to load config", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	log := logger.New(cfg.AppEnv)
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	cipher, err := crypto.NewAESGCM(cfg.MasterEncryptionKey)
+	if err != nil {
+		log.Error("failed to init aes-gcm cipher", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	ctx := context.Background()
+	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Error("failed to connect postgres", slog.Any("error", err))
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	redisClient, err := cache.NewRedis(ctx, cfg.RedisURL)
+	if err != nil {
+		log.Error("failed to connect redis", slog.Any("error", err))
+		os.Exit(1)
+	}
+	defer func() { _ = redisClient.Close() }()
+
+	router := buildRouter(cfg, log, pool, redisClient, cipher)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.ServerPort,
