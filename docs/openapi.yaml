@@ -627,6 +627,27 @@ paths:
       responses:
         "200":
           description: Server-Sent Events (SSE) stream with tool_start, tool_end, token, done, and error events
+  /ai/quick-actions/stock-brief:
+    post:
+      operationId: quickActionStockBrief
+      tags: [AI]
+      responses:
+        "200":
+          description: SSE stream combining get_holding_detail with Gemini Google Search Grounding and citations
+  /ai/quick-actions/expense-audit:
+    post:
+      operationId: quickActionExpenseAudit
+      tags: [AI]
+      responses:
+        "200":
+          description: SSE stream auditing monthly expense habits and budget status
+  /ai/quick-actions/portfolio-health:
+    post:
+      operationId: quickActionPortfolioHealth
+      tags: [AI]
+      responses:
+        "200":
+          description: SSE stream evaluating stock portfolio concentration and return profile
   /settings/ai:
     get:
       operationId: getAISettings

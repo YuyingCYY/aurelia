@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star, Trash2, X } from "lucide-react";
+import { Plus, Sparkles, Star, Trash2, X } from "lucide-react";
+import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { ApiClientError } from "@/lib/api-client";
 import {
@@ -21,6 +22,7 @@ function todayISO(): string {
 
 export default function StocksPage() {
   const qc = useQueryClient();
+  const { openWithPrompt } = useCopilot();
   const [marketFilter, setMarketFilter] = useState<"ALL" | StockMarket>("ALL");
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -115,14 +117,28 @@ export default function StocksPage() {
           <h1 className="text-2xl font-semibold text-slate-50">台 / 美股投資組合</h1>
           <p className="text-sm text-slate-400">支援加權平均成本法、美股小數股、台股零股與未實現損益追蹤。</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              openWithPrompt(
+                `請呼叫 get_stock_portfolio（market=${marketFilter}）全面健檢我的投資組合，使用 Markdown 表格整理持股權重與報酬率，分析單一標的集中度風險、台美股配置比例與股息表現，最後附上投資免責聲明。`
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            ✨ AI 投資組合健檢
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
           className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
         >
           <Plus className="h-4 w-4" />
           新增交易紀錄
         </button>
+        </div>
       </header>
 
       {/* Market Tabs */}

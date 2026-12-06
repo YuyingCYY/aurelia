@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Sparkles, Trash2 } from "lucide-react";
+import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { stocksApi } from "@/lib/stocks";
 
@@ -11,6 +12,7 @@ export default function StockDetailPage() {
   const params = useParams<{ symbol: string }>();
   const symbol = decodeURIComponent(params.symbol ?? "");
   const qc = useQueryClient();
+  const { openWithPrompt } = useCopilot();
 
   const detailQuery = useQuery({
     queryKey: ["stocks", "detail", symbol],
@@ -27,14 +29,29 @@ export default function StockDetailPage() {
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <Link href="/stocks" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-amber-300">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          返回投資組合
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold text-slate-50">
-          {symbol} {h?.name && h.name !== symbol ? `· ${h.name}` : ""}
-        </h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/stocks" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-amber-300">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            返回投資組合
+          </Link>
+          <h1 className="mt-1 text-2xl font-semibold text-slate-50">
+            {symbol} {h?.name && h.name !== symbol ? `· ${h.name}` : ""}
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            openWithPrompt(
+              `請先呼叫 get_holding_detail 查詢我對 ${symbol} 的持股成本與損益，再結合最新公開財報與新聞動態整理一份結構化個股情報簡報（含持倉概況、近期營運與新聞重點、主要風險與參考來源），最後附上投資免責聲明。`,
+              { enableGoogleSearch: true }
+            )
+          }
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          ✨ AI 個股情報與財報簡報
+        </button>
       </header>
 
       {h && (

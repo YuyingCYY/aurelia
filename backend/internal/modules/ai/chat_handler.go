@@ -36,6 +36,11 @@ func (h *ChatHandler) RegisterRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc
 	g.GET("/:id/messages", h.listMessages)
 	g.DELETE("/:id", h.deleteConversation)
 	g.POST("/:id/chat", h.streamChat)
+
+	qa := v1.Group("/ai/quick-actions", authMW)
+	qa.POST("/stock-brief", h.quickStockBrief)
+	qa.POST("/expense-audit", h.quickExpenseAudit)
+	qa.POST("/portfolio-health", h.quickPortfolioHealth)
 }
 
 func (h *ChatHandler) listConversations(c *gin.Context) {
@@ -213,22 +218,26 @@ func (h *ChatHandler) streamChat(c *gin.Context) {
 		if c.Request.Context().Err() != nil {
 			return // client aborted stream cleanly
 		}
-		code := "AI_ERROR"
-		msg := "AI 回覆過程發生錯誤，請稍後再試。"
-		switch {
-		case errors.Is(err, ErrAPIKeyNotConfigured):
-			code = "AI_KEY_NOT_CONFIGURED"
-			msg = "請先前往「設定 → AI 助理」綁定您的 Gemini API Key。"
-		case errors.Is(err, ErrGeminiAuthFailed):
-			code = "AI_KEY_INVALID"
-			msg = "Gemini API Key 驗證失敗，請至設定頁檢查金鑰。"
-		case errors.Is(err, ErrGeminiRateLimited):
-			code = httpx.CodeRateLimited
-			msg = "Gemini API 配額已達上限，請稍後再試。"
-		case errors.Is(err, ErrConversationNotFound):
-			code = httpx.CodeNotFound
-			msg = "找不到指定的對話。"
-		}
-		emitter.send("error", map[string]any{"code": code, "message": msg})
+		h.emitStreamError(emitter, err)
 	}
+}
+
+func (h *ChatHandler) emitStreamError(emitter *sseWriter, err error) {
+	code := "AI_ERROR"
+	msg := "AI 回覆過程發生錯誤，請稍後再試。"
+	switch {
+	case errors.Is(err, ErrAPIKeyNotConfigured):
+		code = "AI_KEY_NOT_CONFIGURED"
+		msg = "請先前往「設定 → AI 助理」綁定您的 Gemini API Key。"
+	case errors.Is(err, ErrGeminiAuthFailed):
+		code = "AI_KEY_INVALID"
+		msg = "Gemini API Key 驗證失敗，請至設定頁檢查金鑰。"
+	case errors.Is(err, ErrGeminiRateLimited):
+		code = httpx.CodeRateLimited
+		msg = "Gemini API 配額已達上限，請稍後再試。"
+	case errors.Is(err, ErrConversationNotFound):
+		code = httpx.CodeNotFound
+		msg = "找不到指定的對話。"
+	}
+	emitter.send("error", map[string]any{"code": code, "message": msg})
 }
