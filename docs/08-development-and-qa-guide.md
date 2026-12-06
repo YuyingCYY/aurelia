@@ -113,56 +113,56 @@ flowchart LR
 
 ### Phase 0：基礎設施、專案骨架與 CI 地基（目標 Tag：`v0.0.1-scaffold`）
 
-#### PR 0.1 — 開發環境與容器編排
+#### PR 0.1 — 開發環境與容器編排 ✅
 - **建議分支**：`chore/infra-docker-compose`
 - **實作項目**：
-  - [ ] 建立 `docker-compose.yml`（`postgres:16-alpine`、`redis:7-alpine`、`caddy:2-alpine`、`backend`、`frontend`），套用 [01-architecture-and-tech-stack.md](./01-architecture-and-tech-stack.md) 的 1GB RAM 記憶體參數
-  - [ ] 建立 `.env.example`（列出 `DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`MASTER_ENCRYPTION_KEY` 等，不含真實密鑰）與 `.gitignore`
-  - [ ] 建立 `Caddyfile`（實作同源分流：`/api/*` → Backend，其餘 → Frontend）
-  - [ ] 建立根目錄 `Makefile`（封裝 `make up`、`make migrate-up`、`make sqlc`、`make test-be`、`make test-fe`、`make lint`）
+  - [x] 建立 `docker-compose.yml`（`postgres:16-alpine`、`redis:7-alpine`、`caddy:2-alpine`、`backend`、`frontend`），套用 [01-architecture-and-tech-stack.md](./01-architecture-and-tech-stack.md) 的 1GB RAM 記憶體參數
+  - [x] 建立 `.env.example`（列出 `DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`MASTER_ENCRYPTION_KEY` 等，不含真實密鑰）與 `.gitignore`
+  - [x] 建立 `Caddyfile`（實作同源分流：`/api/*` → Backend，其餘 → Frontend）
+  - [x] 建立根目錄 `Makefile`（封裝 `make up`、`make migrate-up`、`make sqlc`、`make test-be`、`make test-fe`、`make lint`）
 - **必過驗證**：`docker compose up -d postgres redis` 健康檢查通過；`Makefile` 基礎指令可執行
 - **Git 檢查點**：Commit → Push → 開 PR 並 Squash Merge 至 `main`
 
-#### PR 0.2 — Go 後端骨架、DB Migration 與 `sqlc` 管線
+#### PR 0.2 — Go 後端骨架、DB Migration 與 `sqlc` 管線 ✅
 - **建議分支**：`chore/backend-scaffold-db`
 - **實作項目**：
-  - [ ] 初始化 `backend/` 目錄結構（依 `01` 文件：`cmd/server`、`internal/config`、`internal/platform`、`internal/middleware`、`internal/db`、`internal/modules`、`internal/worker`）
-  - [ ] 撰寫初始 SQL Migration（依 [03-database-schema.md](./03-database-schema.md) 建立全套資料表、索引、約束與 `down` migration）
-  - [ ] 設定 `sqlc.yaml`（`shopspring/decimal` 型別映射）並確認 `sqlc generate` 正常產碼
-  - [ ] 實作基礎設施層：`pgxpool`、Redis Client、AES-256-GCM 加解密工具、結構化 Logger（`slog`）、統一 API Response Envelope 與錯誤碼（依 [04-api-specification.md](./04-api-specification.md)）
-  - [ ] 實作 `GET /api/v1/health`（檢查 DB + Redis 連通性）
+  - [x] 初始化 `backend/` 目錄結構（依 `01` 文件：`cmd/server`、`internal/config`、`internal/platform`、`internal/middleware`、`internal/db`、`internal/modules`、`internal/worker`）
+  - [x] 撰寫初始 SQL Migration（依 [03-database-schema.md](./03-database-schema.md) 建立全套資料表、索引、約束與 `down` migration）
+  - [x] 設定 `sqlc.yaml`（`shopspring/decimal` 型別映射）並確認 `sqlc generate` 正常產碼
+  - [x] 實作基礎設施層：`pgxpool`、Redis Client、AES-256-GCM 加解密工具、結構化 Logger（`slog`）、統一 API Response Envelope 與錯誤碼（依 [04-api-specification.md](./04-api-specification.md)）
+  - [x] 實作 `GET /api/v1/health`（檢查 DB + Redis 連通性）
 - **必過驗證**：Migration up → down → up 往復測試通過；AES-GCM 與 Response Envelope Unit Tests 通過
 - **Git 檢查點**：Push → 開 PR → Squash Merge
 
-#### PR 0.3 — Next.js 前端骨架、OpenAPI 型別同步與 GitHub Actions CI
+#### PR 0.3 — Next.js 前端骨架、OpenAPI 型別同步與 GitHub Actions CI ✅
 - **建議分支**：`chore/frontend-scaffold-ci`
 - **實作項目**：
-  - [ ] 初始化 `frontend/`（Next.js 15 App Router、TypeScript strict、Tailwind CSS v4、shadcn/ui、TanStack Query、Zod、`output: 'standalone'`）
-  - [ ] 設定 OpenAPI 規格檔與 `openapi-typescript` 自動產出腳本，建立共用 API Client（含 `credentials: 'include'`）
-  - [ ] 建立基礎 Layout（Desktop Sidebar + Mobile Bottom Tab + Privacy Blur Context）
-  - [ ] 建立 `.github/workflows/ci.yml`（自動執行 Go lint/test、Frontend typecheck/lint/test）
+  - [x] 初始化 `frontend/`（Next.js 15 App Router、TypeScript strict、Tailwind CSS v4、shadcn/ui、TanStack Query、Zod、`output: 'standalone'`）
+  - [x] 設定 OpenAPI 規格檔與 `openapi-typescript` 自動產出腳本，建立共用 API Client（含 `credentials: 'include'`）
+  - [x] 建立基礎 Layout（Desktop Sidebar + Mobile Bottom Tab + Privacy Blur Context）
+  - [x] 建立 `.github/workflows/ci.yml`（自動執行 Go lint/test、Frontend typecheck/lint/test）
 - **必過驗證**：`pnpm typecheck && pnpm lint && pnpm build` 通過；GitHub Actions CI 在 PR 上顯示全綠
-- **Phase 0 收尾檢查點**：PR 合併後於 `main` 打 Tag `v0.0.1-scaffold` 並推送
+- **Phase 0 收尾檢查點**：PR 合併後於 `main` 打 Tag `v0.0.1-scaffold` 並推送 ✅
 
 ---
 
 ### Phase 1：Core MVP — 安全底座與個人帳務（目標 Tag：`v0.1.0-phase1`）
 
-#### PR 1.1 — 帳號驗證、JWT Rotation、2FA (TOTP) 與稽核日誌
+#### PR 1.1 — 帳號驗證、JWT Rotation、2FA (TOTP) 與稽核日誌 ✅
 - **建議分支**：`feat/auth-jwt-2fa`
 - **實作項目**：
-  - [ ] 後端：`Argon2id` 密碼雜湊、`/api/v1/auth/register`、`/login`、`/refresh`（HttpOnly Cookie + Token Rotation + Reuse Detection）、`/logout`
-  - [ ] 後端：RFC 6238 TOTP 2FA（`/2fa/setup`、`/2fa/verify`、`/2fa/disable`、一次性 Recovery Codes）
-  - [ ] 後端：Auth & Tenant Isolation Middleware、Redis 登入 Rate Limiting（5 分鐘 10 次）、`audit_logs` 寫入
-  - [ ] 前端：登入 / 註冊 / 2FA 驗證頁、安全設定頁（QR Code 綁定與救援碼顯示）、Token 過期自動靜默刷新攔截器
+  - [x] 後端：`Argon2id` 密碼雜湊、`/api/v1/auth/register`、`/login`、`/refresh`（HttpOnly Cookie + Token Rotation + Reuse Detection）、`/logout`
+  - [x] 後端：RFC 6238 TOTP 2FA（`/2fa/setup`、`/2fa/verify`、`/2fa/disable`、一次性 Recovery Codes）
+  - [x] 後端：Auth & Tenant Isolation Middleware、Redis 登入 Rate Limiting（5 分鐘 10 次）、`audit_logs` 寫入
+  - [x] 前端：登入 / 註冊 / 2FA 驗證頁、安全設定頁（QR Code 綁定與救援碼顯示）、Token 過期自動靜默刷新攔截器
 - **必過驗證**：Auth 單元測試、2FA / 重放攻擊 / Rate Limit / IDOR 邊緣測試、Auth API 整合測試全綠
 - **Git 檢查點**：Push → PR → CI 全綠 → Squash Merge
 
-#### PR 1.2 — 多帳戶、類別與標籤管理
+#### PR 1.2 — 多帳戶、類別與標籤管理 ✅
 - **建議分支**：`feat/accounts-categories-tags`
 - **實作項目**：
-  - [ ] 後端：`accounts`（區分 `CASH`、`BANK`、`CREDIT_CARD`、`BROKERAGE`、`LOAN`）、`categories`、`tags` CRUD API，註冊新帳號時自動初始化預設類別（餐飲、交通、娛樂等）與預設帳戶
-  - [ ] 前端：帳戶管理頁（含即時帳戶餘額顯示）、類別管理設定頁、標籤選擇與快速新建元件
+  - [x] 後端：`accounts`（區分 `CASH`、`BANK`、`CREDIT_CARD`、`BROKERAGE`、`LOAN`）、`categories`、`tags` CRUD API，註冊新帳號時自動初始化預設類別（餐飲、交通、娛樂等）與預設帳戶
+  - [x] 前端：帳戶管理頁（含即時帳戶餘額顯示）、類別管理設定頁、標籤選擇與快速新建元件
 - **必過驗證**：跨使用者 IDOR 測試、軟刪除／有關聯交易時刪除防護測試
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -327,10 +327,10 @@ flowchart LR
 ### 4.2 單元測試完整性清單 (L1: Unit Tests)
 
 - **Auth & Crypto (`internal/platform/crypto`, `internal/modules/auth`)**
-  - [ ] Argon2id 雜湊與驗證（正確密碼通過、錯誤密碼失敗、不同鹽值產生不同雜湊）
-  - [ ] AES-256-GCM 加密與解密往復一致，且相同明文每次產生不同 Nonce
-  - [ ] JWT Access / Refresh Token 簽發、驗簽、過期拒絕與 Claims 解析
-  - [ ] TOTP 驗證碼產生與 RFC 6238 時間窗（±1 step）驗證、Recovery Code 一次性消耗
+  - [x] Argon2id 雜湊與驗證（正確密碼通過、錯誤密碼失敗、不同鹽值產生不同雜湊）
+  - [x] AES-256-GCM 加密與解密往復一致，且相同明文每次產生不同 Nonce
+  - [x] JWT Access / Refresh Token 簽發、驗簽、過期拒絕與 Claims 解析
+  - [x] TOTP 驗證碼產生與 RFC 6238 時間窗（±1 step）驗證、Recovery Code 一次性消耗
 - **Ledger (`internal/modules/ledger`)**
   - [ ] 交易金額與多幣別換算邏輯（純 `shopspring/decimal`）
   - [ ] 多維統計彙整（類別佔比總和、MoM 增減百分比計算）
@@ -376,10 +376,10 @@ flowchart LR
 - [ ] **空持倉 / 剛賣光**：持股數為 0 的標的不再進入排程活躍抓取清單（除非仍在 `stock_watchlist`）
 
 #### D. 資安、認證與租戶隔離邊界
-- [ ] **IDOR 越權測試**：User B 嘗試以 User A 的 `transaction_id`、`account_id`、`recurring_id`、`conversation_id` 進行 GET/PUT/DELETE，一律回傳 `404` 或 `403`（不洩漏資源是否存在）
-- [ ] **Refresh Token 重放攻擊 (Reuse Detection)**：已輪替作廢的舊 Refresh Token 再次被使用時，立即撤銷該使用者同一 Session Family 的所有 Token 並寫入 `audit_logs`
-- [ ] **2FA 暴力破解與重放**：錯誤 TOTP 超過限流次數觸發 `429`；已使用過的 Recovery Code 不可重複使用
-- [ ] **金鑰密文保護**：即使資料庫加密欄位被竄改 1 byte（GCM Auth Tag 失效），解密必回傳錯誤而非損毀明文
+- [x] **IDOR 越權測試**：User B 嘗試以 User A 的 `transaction_id`、`account_id`、`recurring_id`、`conversation_id` 進行 GET/PUT/DELETE，一律回傳 `404` 或 `403`（不洩漏資源是否存在）
+- [x] **Refresh Token 重放攻擊 (Reuse Detection)**：已輪替作廢的舊 Refresh Token 再次被使用時，立即撤銷該使用者同一 Session Family 的所有 Token 並寫入 `audit_logs`
+- [x] **2FA 暴力破解與重放**：錯誤 TOTP 超過限流次數觸發 `429`；已使用過的 Recovery Code 不可重複使用
+- [x] **金鑰密文保護**：即使資料庫加密欄位被竄改 1 byte（GCM Auth Tag 失效），解密必回傳錯誤而非損毀明文
 
 #### E. 排程容錯與冪等邊界
 - [ ] **重複觸發冪等**：同日連續執行 `generate_recurring_tx`、`generate_monthly_incomes`、`snapshot_daily_net_worth` 兩次以上，資料表皆只會存在一筆正確紀錄
@@ -400,7 +400,7 @@ flowchart LR
 
 使用真實 **PostgreSQL 16** 與 **Redis 7**（推薦 `testcontainers-go` 或專用測試 Docker Compose），禁止用 SQLite 取代 PostgreSQL：
 
-- [ ] **Migration 完整性**：對空資料庫執行 `migrate up` → 執行 `migrate down` 全退 → 再次 `migrate up` 皆無錯誤
+- [x] **Migration 完整性**：對空資料庫執行 `migrate up` → 執行 `migrate down` 全退 → 再次 `migrate up` 皆無錯誤
 - [ ] **資料表約束驗證**：外鍵刪除行為、`UNIQUE` 約束（如 `net_worth_snapshots(user_id, snapshot_date)`、`stock_daily_prices(symbol, trade_date)`）生效
 - [ ] **`sqlc` 複雜查詢驗證**：多維篩選（日期 + 類別 + 多標籤 + 分頁）、活躍股票標的 `EXISTS` 查詢、窗口函數與聚合查詢結果與預期完全一致
 - [ ] **HTTP API 完整鏈路**：走過 Router → Rate Limit → JWT Auth → Tenant Context → Handler → Service → PostgreSQL，驗證統一 Response Envelope、Cookie 屬性（`HttpOnly; SameSite=Strict`）與 HTTP 狀態碼
@@ -411,9 +411,9 @@ flowchart LR
 ### 4.5 前端與 E2E 測試完整性清單 (L4: Frontend & Playwright E2E)
 
 #### 前端單元與元件測試 (`Vitest` + Testing Library)
-- [ ] OpenAPI 型別同步檢查（CI 確認生成的型別檔與規格一致無漂移）
+- [x] OpenAPI 型別同步檢查（CI 確認生成的型別檔與規格一致無漂移）
 - [ ] 表單驗證 Schema（Zod）：金額格式、日期區間、股票股數與手續費輸入驗證
-- [ ] 隱私模糊模式（Privacy Blur）：按下快捷鍵 `P` 或切換按鈕後，所有金額元件套用模糊樣式
+- [x] 隱私模糊模式（Privacy Blur）：按下快捷鍵 `P` 或切換按鈕後，所有金額元件套用模糊樣式
 - [ ] SSE Hook 測試：模擬 `tool_start` → `tool_end` → `token` 串流拼接 → `done` 與錯誤重試狀態
 
 #### Playwright 關鍵旅程 E2E 測試（以 Mock Gemini / Market API 確保穩定可重現）

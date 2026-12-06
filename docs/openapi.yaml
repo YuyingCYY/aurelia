@@ -164,8 +164,179 @@ paths:
       responses:
         "200":
           description: 2FA disabled
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [Accounts]
+      parameters:
+        - name: include_archived
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Account list with live balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountListEnvelope"
+    post:
+      operationId: createAccount
+      tags: [Accounts]
+      responses:
+        "201":
+          description: Account created
+  /accounts/{id}:
+    put:
+      operationId: updateAccount
+      tags: [Accounts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Account updated
+    delete:
+      operationId: deleteAccount
+      tags: [Accounts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Account deleted
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [Categories]
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string, enum: [EXPENSE, INCOME] }
+      responses:
+        "200":
+          description: Category list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListEnvelope"
+    post:
+      operationId: createCategory
+      tags: [Categories]
+      responses:
+        "201":
+          description: Category created
+  /categories/{id}:
+    put:
+      operationId: updateCategory
+      tags: [Categories]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Category updated
+    delete:
+      operationId: deleteCategory
+      tags: [Categories]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Category deleted
+  /tags:
+    get:
+      operationId: listTags
+      tags: [Tags]
+      responses:
+        "200":
+          description: Tag list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagListEnvelope"
+    post:
+      operationId: createTag
+      tags: [Tags]
+      responses:
+        "201":
+          description: Tag created
+  /tags/{id}:
+    delete:
+      operationId: deleteTag
+      tags: [Tags]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Tag deleted
 components:
   schemas:
+    AccountDTO:
+      type: object
+      required: [id, name, type, currency, initial_balance, current_balance, is_archived, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [CASH, BANK, CREDIT_CARD, BROKERAGE, LOAN] }
+        currency: { type: string }
+        initial_balance: { type: string }
+        current_balance: { type: string }
+        is_archived: { type: boolean }
+        created_at: { type: string, format: date-time }
+    CategoryDTO:
+      type: object
+      required: [id, name, type, icon, color, is_system, sort_order]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [EXPENSE, INCOME] }
+        icon: { type: string }
+        color: { type: string }
+        is_system: { type: boolean }
+        sort_order: { type: integer }
+    TagDTO:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string }
+    AccountListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/AccountDTO" }
+    CategoryListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/CategoryDTO" }
+    TagListEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/TagDTO" }
     UserDTO:
       type: object
       required: [id, email, display_name, base_currency, timezone, totp_enabled]
