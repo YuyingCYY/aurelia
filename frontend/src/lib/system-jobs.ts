@@ -10,9 +10,16 @@ export interface JobRunItem {
   finished_at?: string;
 }
 
+export type SystemJobName =
+  | "sync_tw_stock_prices"
+  | "sync_us_stock_prices"
+  | "sync_fx_rates"
+  | "generate_recurring_tx"
+  | "generate_monthly_incomes";
+
 export const systemJobsApi = {
   listRuns: () => authFetch<JobRunItem[]>("/system/jobs"),
-  trigger: (name: "sync_tw_stock_prices" | "sync_us_stock_prices" | "sync_fx_rates") =>
+  trigger: (name: SystemJobName) =>
     authFetch<{ status: string; processed_count: number }>(`/system/jobs/${name}/trigger`, {
       method: "POST",
     }),

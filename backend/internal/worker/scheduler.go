@@ -14,9 +14,11 @@ import (
 )
 
 const (
-	TaskSyncTWStockPrices = "market:sync_tw_stock_prices"
-	TaskSyncUSStockPrices = "market:sync_us_stock_prices"
-	TaskSyncFXRates       = "market:sync_fx_rates"
+	TaskSyncTWStockPrices      = "market:sync_tw_stock_prices"
+	TaskSyncUSStockPrices      = "market:sync_us_stock_prices"
+	TaskSyncFXRates            = "market:sync_fx_rates"
+	TaskGenerateRecurringTx    = "cashflow:generate_recurring_tx"
+	TaskGenerateMonthlyIncomes = "cashflow:generate_monthly_incomes"
 )
 
 // ExponentialRetryDelay implements 1m -> 5m -> 15m backoff per docs/05.
@@ -64,6 +66,8 @@ func NewEngine(redisURL string, runner *MarketSyncRunner, log *slog.Logger) (*En
 	usSched := asynq.NewScheduler(redisOpt, &asynq.SchedulerOpts{Location: nyLoc})
 
 	// Cron schedules aligned with docs/05-automation-and-scheduler.md
+	_, _ = twSched.Register("5 0 * * *", asynq.NewTask(TaskGenerateRecurringTx, nil), asynq.MaxRetry(3))
+	_, _ = twSched.Register("10 0 1 * *", asynq.NewTask(TaskGenerateMonthlyIncomes, nil), asynq.MaxRetry(3))
 	_, _ = twSched.Register("30 14 * * 1-5", asynq.NewTask(TaskSyncTWStockPrices, nil), asynq.MaxRetry(3))
 	_, _ = twSched.Register("0 16 * * 1-5", asynq.NewTask(TaskSyncFXRates, nil), asynq.MaxRetry(3))
 	_, _ = usSched.Register("30 17 * * 1-5", asynq.NewTask(TaskSyncUSStockPrices, nil), asynq.MaxRetry(3))
@@ -95,6 +99,20 @@ func (e *Engine) Start() {
 	})
 	mux.HandleFunc(TaskSyncFXRates, func(ctx context.Context, _ *asynq.Task) error {
 		_, err := e.runner.SyncFXRates(ctx)
+		if errors.Is(err, ErrLockBusy) {
+			return nil
+		}
+		return err
+	})
+	mux.HandleFunc(TaskGenerateRecurringTx, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := e.runner.GenerateRecurringTransactions(ctx, time.Time{})
+		if errors.Is(err, ErrLockBusy) {
+			return nil
+		}
+		return err
+	})
+	mux.HandleFunc(TaskGenerateMonthlyIncomes, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := e.runner.GenerateMonthlyIncomes(ctx, time.Time{})
 		if errors.Is(err, ErrLockBusy) {
 			return nil
 		}
@@ -147,6 +165,10 @@ func RegisterSystemRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc, runner *M
 			res, err = runner.SyncMarketPrices(c.Request.Context(), "US")
 		case "sync_fx_rates":
 			res, err = runner.SyncFXRates(c.Request.Context())
+		case "generate_recurring_tx":
+			res, err = runner.GenerateRecurringTransactions(c.Request.Context(), time.Time{})
+		case "generate_monthly_incomes":
+			res, err = runner.GenerateMonthlyIncomes(c.Request.Context(), time.Time{})
 		default:
 			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "unknown job name")
 			return

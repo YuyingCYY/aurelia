@@ -341,8 +341,8 @@ export default function SettingsPage() {
       <div className="rounded-xl border border-slate-800 bg-[#111827] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-100">排程與市場報價同步狀態</h2>
-            <p className="text-xs text-slate-400">檢視最近一次台股、美股收盤價與匯率排程執行紀錄。</p>
+            <h2 className="text-base font-semibold text-slate-100">排程與自動化任務狀態</h2>
+            <p className="text-xs text-slate-400">檢視最近一次台股、美股收盤價、匯率、固定扣款與月收排程執行紀錄。</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {(
@@ -350,6 +350,8 @@ export default function SettingsPage() {
                 ["sync_tw_stock_prices", "同步台股"],
                 ["sync_us_stock_prices", "同步美股"],
                 ["sync_fx_rates", "同步匯率"],
+                ["generate_recurring_tx", "執行固定扣款"],
+                ["generate_monthly_incomes", "初始化本月薪資"],
               ] as const
             ).map(([jobName, label]) => (
               <button

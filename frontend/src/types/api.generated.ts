@@ -1701,7 +1701,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                name: "sync_tw_stock_prices" | "sync_us_stock_prices" | "sync_fx_rates";
+                name: "sync_tw_stock_prices" | "sync_us_stock_prices" | "sync_fx_rates" | "generate_recurring_tx" | "generate_monthly_incomes";
             };
             cookie?: never;
         };
