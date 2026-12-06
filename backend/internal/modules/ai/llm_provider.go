@@ -135,7 +135,7 @@ func (r *ToolRegistry) Execute(ctx context.Context, userID uuid.UUID, call ToolC
 	}
 	return ToolResult{
 		Name:   call.Name,
-		Output: out,
+		Output: StripPII(out),
 	}
 }
 

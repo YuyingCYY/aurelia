@@ -250,11 +250,11 @@ flowchart LR
 - **必過驗證**：Mock `LLMProvider` 測試 5 輪上限防呆、SSE 客戶端斷線資源釋放、10 輪上下文裁切與整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 3.3 — 三大帳務與投資唯讀 Skills + PII 去識別化
+#### PR 3.3 — 三大帳務與投資唯讀 Skills + PII 去識別化 ✅
 - **建議分支**：`feat/ai-core-skills`
 - **實作項目**：
-  - [ ] 後端：實作並註冊 `expense_analyzer` (`get_expense_analytics`)、`cashflow_and_debt_advisor` (`get_cashflow_overview`)、`portfolio_reviewer` (`get_stock_portfolio`)
-  - [ ] 後端：實作統一 PII Stripping 層與嚴格 Read-Only 查詢驗證，確保傳入 Gemini 的 JSON 不含姓名、Email、銀行帳號或卡號
+  - [x] 後端：實作並註冊 `expense_analyzer` (`get_expense_analytics`)、`cashflow_and_debt_advisor` (`get_cashflow_overview`)、`portfolio_reviewer` (`get_stock_portfolio`)
+  - [x] 後端：實作統一 PII Stripping 層與嚴格 Read-Only 查詢驗證，確保傳入 Gemini 的 JSON 不含姓名、Email、銀行帳號或卡號
 - **必過驗證**：各 Skill 輸出 Schema 驗證、無資料時不捏造數字驗證、PII 洩漏掃描斷言測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -390,7 +390,7 @@ flowchart LR
 #### F. AI Agent 與 SSE 護欄邊界
 - [x] **未設定或無效的 Gemini API Key**：回傳友善錯誤碼引導設定，不噴出內部 stack trace 或洩漏金鑰
 - [x] **Tool Calling 無限迴圈保護**：模擬 LLM 連續請求呼叫 Tool 超過 5 輪時強制中斷並回傳安全訊息
-- [ ] **無帳務資料防幻覺**：當月無任何消費紀錄時，Skill 回傳空摘要結構，確認 Orchestrator 不會出錯
+- [x] **無帳務資料防幻覺**：當月無任何消費紀錄時，Skill 回傳空摘要結構，確認 Orchestrator 不會出錯
 - [x] **SSE 中途中斷**：前端取消請求（`context.Canceled`）時，後端立即終止 Gemini 請求並釋放 Goroutine，避免記憶體洩漏
 - [ ] **收據照片 OCR 邊界（Phase 4）**：拒絕超過大小上限或非圖片格式（JPEG/PNG/WebP）之檔案；照片不寫入磁碟；模糊圖片回傳友善提示而非寫入錯誤金額
 
