@@ -233,11 +233,11 @@ flowchart LR
 
 ### Phase 3：AI Agent & Insights — Gemini BYOK 與 Skills（目標 Tag：`v1.0.0`）
 
-#### PR 3.1 — Gemini BYOK 金鑰安全管理與設定介面
+#### PR 3.1 — Gemini BYOK 金鑰安全管理與設定介面 ✅
 - **建議分支**：`feat/ai-byok-settings`
 - **實作項目**：
-  - [ ] 後端：`/api/v1/settings/ai`（AES-256-GCM 加密儲存 Gemini API Key、遮罩回傳、支援刪除金鑰、模型選擇 `gemini-2.5-pro` / `gemini-2.5-flash`、連通性驗證端點）
-  - [ ] 前端：「設定 → AI 助理」頁面（金鑰輸入、遮罩顯示、測試連線按鈕、模型切換）
+  - [x] 後端：`/api/v1/settings/ai`（AES-256-GCM 加密儲存 Gemini API Key、遮罩回傳、支援刪除金鑰、模型選擇 `gemini-2.5-pro` / `gemini-2.5-flash`、連通性驗證端點）
+  - [x] 前端：「設定 → AI 助理」頁面（金鑰輸入、遮罩顯示、測試連線按鈕、模型切換）
 - **必過驗證**：金鑰密文儲存驗證（DB 不出現明文）、遮罩格式測試、無效金鑰錯誤處理測試
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -388,7 +388,7 @@ flowchart LR
 - [x] **主資料源失敗降級**：Primary Provider 回傳 500/429/Timeout 時自動切換 Fallback Provider；全數失敗時記錄 `job_runs` 並觸發指數退避重試，且超過 3 個交易日未更新時 API 回傳 `is_stale: true`
 
 #### F. AI Agent 與 SSE 護欄邊界
-- [ ] **未設定或無效的 Gemini API Key**：回傳友善錯誤碼引導設定，不噴出內部 stack trace 或洩漏金鑰
+- [x] **未設定或無效的 Gemini API Key**：回傳友善錯誤碼引導設定，不噴出內部 stack trace 或洩漏金鑰
 - [ ] **Tool Calling 無限迴圈保護**：模擬 LLM 連續請求呼叫 Tool 超過 5 輪時強制中斷並回傳安全訊息
 - [ ] **無帳務資料防幻覺**：當月無任何消費紀錄時，Skill 回傳空摘要結構，確認 Orchestrator 不會出錯
 - [ ] **SSE 中途中斷**：前端取消請求（`context.Canceled`）時，後端立即終止 Gemini 請求並釋放 Goroutine，避免記憶體洩漏

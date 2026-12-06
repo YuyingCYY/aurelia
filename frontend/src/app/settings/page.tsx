@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { ApiClientError } from "@/lib/api-client";
 import {
@@ -162,13 +162,22 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-semibold text-slate-50">系統與帳務設定</h1>
           <p className="text-sm text-slate-400">管理您的多幣別帳戶、收支類別、標籤與帳號安全。</p>
         </div>
-        <Link
-          href="/settings/security"
-          className="inline-flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
-        >
-          <ShieldCheck className="h-4 w-4" />
-          2FA 與安全設定
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/settings/ai"
+            className="inline-flex items-center gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
+          >
+            <Sparkles className="h-4 w-4" />
+            AI 助理 (Gemini BYOK)
+          </Link>
+          <Link
+            href="/settings/security"
+            className="inline-flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            2FA 與安全設定
+          </Link>
+        </div>
       </header>
 
       {error && (
