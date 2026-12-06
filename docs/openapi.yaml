@@ -528,6 +528,56 @@ paths:
       responses:
         "200":
           description: Removed from watchlist
+  /dashboard/net-worth:
+    get:
+      operationId: getDashboardNetWorth
+      tags: [Wealth]
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer }
+        - name: year_month
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Live net worth breakdown, historical snapshots, and monthly budget alerts
+  /dashboard/net-worth/snapshot:
+    post:
+      operationId: takeNetWorthSnapshotNow
+      tags: [Wealth]
+      responses:
+        "200":
+          description: Daily net worth snapshot upserted for current user
+  /budgets:
+    get:
+      operationId: listBudgets
+      tags: [Wealth]
+      parameters:
+        - name: year_month
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Monthly budgets with live spend usage and alert status
+    post:
+      operationId: upsertBudget
+      tags: [Wealth]
+      responses:
+        "200":
+          description: Budget saved
+  /budgets/{id}:
+    delete:
+      operationId: deleteBudget
+      tags: [Wealth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Budget deleted
   /system/jobs:
     get:
       operationId: listSystemJobRuns
@@ -543,7 +593,7 @@ paths:
         - name: name
           in: path
           required: true
-          schema: { type: string, enum: [sync_tw_stock_prices, sync_us_stock_prices, sync_fx_rates, generate_recurring_tx, generate_monthly_incomes] }
+          schema: { type: string, enum: [sync_tw_stock_prices, sync_us_stock_prices, sync_fx_rates, generate_recurring_tx, generate_monthly_incomes, snapshot_daily_net_worth] }
       responses:
         "200":
           description: Job executed synchronously
