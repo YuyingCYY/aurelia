@@ -352,6 +352,7 @@ export default function SettingsPage() {
                 ["sync_fx_rates", "同步匯率"],
                 ["generate_recurring_tx", "執行固定扣款"],
                 ["generate_monthly_incomes", "初始化本月薪資"],
+                ["snapshot_daily_net_worth", "產生每日淨資產快照"],
               ] as const
             ).map(([jobName, label]) => (
               <button

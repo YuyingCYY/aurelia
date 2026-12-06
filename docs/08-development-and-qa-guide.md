@@ -221,11 +221,11 @@ flowchart LR
 - **必過驗證**：閏年 2/29、平年 2/28、重複執行不重複入帳、最後一期清償自動停用邊緣與整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 2.4 — 每日淨資產快照、總淨資產儀表板與預算預警
+#### PR 2.4 — 每日淨資產快照、總淨資產儀表板與預算預警 ✅
 - **建議分支**：`feat/net-worth-dashboard-budgets`
 - **實作項目**：
-  - [ ] 後端：實作 `snapshot_daily_net_worth`（每日 08:00 `Asia/Taipei`，`ON CONFLICT DO UPDATE`）、多幣別依最新 `fx_rates` 換算、`/api/v1/budgets` 預算設定與超支/80% 預警計算
-  - [ ] 前端：總淨資產首頁 Dashboard（總淨資產卡片、現金／股票／負債構成、歷史淨資產折線圖、預算警示橫幅）
+  - [x] 後端：實作 `snapshot_daily_net_worth`（每日 08:00 `Asia/Taipei`，`ON CONFLICT DO UPDATE`）、多幣別依最新 `fx_rates` 換算、`/api/v1/budgets` 預算設定與超支/80% 預警計算
+  - [x] 前端：總淨資產首頁 Dashboard（總淨資產卡片、現金／股票／負債構成、歷史淨資產折線圖、預算警示橫幅）
 - **必過驗證**：多幣別匯率換算精度測試、負債扣除計算、預算門檻測試 + **Phase 2 Playwright E2E 驗收通過**
 - **Phase 2 收尾檢查點**：PR 合併後於 `main` 打 Tag `v0.2.0-phase2` 並推送
 
@@ -382,7 +382,7 @@ flowchart LR
 - [x] **金鑰密文保護**：即使資料庫加密欄位被竄改 1 byte（GCM Auth Tag 失效），解密必回傳錯誤而非損毀明文
 
 #### E. 排程容錯與冪等邊界
-- [ ] **重複觸發冪等**：同日連續執行 `generate_recurring_tx`、`generate_monthly_incomes`、`snapshot_daily_net_worth` 兩次以上，資料表皆只會存在一筆正確紀錄
+- [x] **重複觸發冪等**：同日連續執行 `generate_recurring_tx`、`generate_monthly_incomes`、`snapshot_daily_net_worth` 兩次以上，資料表皆只會存在一筆正確紀錄
 - [x] **貸款最後一期清償**：`paid_installments + 1 == total_installments` 時自動將 `is_active` 設為 `FALSE`、`principal_remaining` 歸零，下個月不再扣款
 - [x] **股市休市日**：TWSE/TPEx/美股 API 回傳日期等於 DB 最新交易日時，標記 `SKIPPED_HOLIDAY` 不重複寫入
 - [x] **主資料源失敗降級**：Primary Provider 回傳 500/429/Timeout 時自動切換 Fallback Provider；全數失敗時記錄 `job_runs` 並觸發指數退避重試，且超過 3 個交易日未更新時 API 回傳 `is_stale: true`

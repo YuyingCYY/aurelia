@@ -15,7 +15,8 @@ export type SystemJobName =
   | "sync_us_stock_prices"
   | "sync_fx_rates"
   | "generate_recurring_tx"
-  | "generate_monthly_incomes";
+  | "generate_monthly_incomes"
+  | "snapshot_daily_net_worth";
 
 export const systemJobsApi = {
   listRuns: () => authFetch<JobRunItem[]>("/system/jobs"),

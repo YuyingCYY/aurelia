@@ -12,6 +12,9 @@ import (
 
 	"github.com/YuyingCYY/aurelia/backend/internal/db/sqlc"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/cashflow"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/ledger"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/wealth"
 )
 
 func nowInTaipei() time.Time {
@@ -220,6 +223,43 @@ func (r *MarketSyncRunner) GenerateMonthlyIncomes(ctx context.Context, targetDat
 			return nil, fmt.Errorf("insert monthly income for profile %s: %w", p.ID, err)
 		}
 		processed += int(affected)
+	}
+
+	r.finishRun(ctx, run.ID, "SUCCESS", processed, "")
+	return &SyncResult{Status: "SUCCESS", ProcessedCount: processed}, nil
+}
+
+// SnapshotDailyNetWorth computes and upserts daily net worth snapshots for all users.
+// Strictly idempotent via Redis distributed lock and ON CONFLICT (user_id, snapshot_date) DO UPDATE.
+func (r *MarketSyncRunner) SnapshotDailyNetWorth(ctx context.Context, targetDate time.Time) (*SyncResult, error) {
+	const jobName = "snapshot_daily_net_worth"
+
+	lock, acquired, err := AcquireLock(ctx, r.rdb, jobName, 5*time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	if !acquired {
+		return nil, ErrLockBusy
+	}
+	defer lock.Release(ctx)
+
+	if targetDate.IsZero() {
+		targetDate = nowInTaipei()
+	}
+
+	run, err := r.q.CreateJobRun(ctx, sqlc.CreateJobRunParams{
+		ID:      uuid.New(),
+		JobName: jobName,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create net worth snapshot job run: %w", err)
+	}
+
+	wealthSvc := wealth.NewService(r.pool, ledger.NewMetaService(r.pool), portfolio.NewService(r.pool))
+	processed, err := wealthSvc.TakeSnapshotsAllUsers(ctx, targetDate)
+	if err != nil {
+		r.finishRun(ctx, run.ID, "FAILED", processed, err.Error())
+		return nil, fmt.Errorf("snapshot daily net worth: %w", err)
 	}
 
 	r.finishRun(ctx, run.ID, "SUCCESS", processed, "")
