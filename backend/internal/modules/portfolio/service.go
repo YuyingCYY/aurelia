@@ -44,6 +44,7 @@ type HoldingDTO struct {
 	TotalDividends string  `json:"total_dividends"`
 	LatestPrice    *string `json:"latest_price,omitempty"`
 	PriceDate      *string `json:"price_date,omitempty"`
+	IsStale        bool    `json:"is_stale"`
 	ChangePercent  *string `json:"change_percent,omitempty"`
 	MarketValue    *string `json:"market_value,omitempty"`
 	UnrealizedPnL  *string `json:"unrealized_pnl,omitempty"`
@@ -544,6 +545,7 @@ func buildHoldingDTO(
 		pd := priceRow.TradeDate.Time.Format("2006-01-02")
 		dto.LatestPrice = &lp
 		dto.PriceDate = &pd
+		dto.IsStale = IsPriceStale(priceRow.TradeDate.Time, time.Now().UTC())
 		if priceRow.ChangePercent.Valid {
 			cp := priceRow.ChangePercent.Decimal.StringFixed(2)
 			dto.ChangePercent = &cp

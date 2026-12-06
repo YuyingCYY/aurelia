@@ -177,7 +177,18 @@ export default function StocksPage() {
                       <MoneyAmount value={h.avg_cost} currency={h.currency} className="text-slate-200" />
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-200">
-                      {h.latest_price ? `${h.currency} ${h.latest_price}` : "待同步"}
+                      {h.latest_price ? (
+                        <div className="flex flex-col items-end">
+                          <span>{`${h.currency} ${h.latest_price}`}</span>
+                          {h.is_stale && (
+                            <span className="mt-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-sans text-amber-300">
+                              報價過期 ({h.price_date})
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        "待同步"
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <MoneyAmount value={h.cost_basis} currency={h.currency} className="text-slate-300" />
