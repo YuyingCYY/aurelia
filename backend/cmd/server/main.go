@@ -63,6 +63,7 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	authMW := middleware.RequireAuth(authSvc)
 	ledger.NewMetaHandler(ledgerMetaSvc).RegisterRoutes(v1, authMW)
 	ledger.NewTxHandler(ledger.NewTxService(pool)).RegisterRoutes(v1, authMW)
+	ledger.NewAnalyticsHandler(ledger.NewAnalyticsService(pool)).RegisterRoutes(v1, authMW)
 
 	return router
 }
