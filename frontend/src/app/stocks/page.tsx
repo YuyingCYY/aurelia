@@ -300,96 +300,156 @@ export default function StocksPage() {
               </div>
             )}
 
-            <form onSubmit={handleTradeSubmit} className="mt-4 space-y-3">
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={symbol}
-                  onChange={(e) => setSymbol(e.target.value)}
-                  placeholder="代號 (2330.TW / NVDA)"
-                  required
-                  className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-slate-100"
-                />
-                <select
-                  value={market}
-                  onChange={(e) => setMarket(e.target.value as StockMarket)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  <option value="TW">台股 (TW)</option>
-                  <option value="US">美股 (US)</option>
-                </select>
+            <form onSubmit={handleTradeSubmit} className="mt-4 space-y-3.5">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="col-span-2 space-y-1">
+                  <label htmlFor="stock-symbol" className="block text-xs font-medium text-slate-300">
+                    股票代碼
+                  </label>
+                  <input
+                    id="stock-symbol"
+                    type="text"
+                    value={symbol}
+                    onChange={(e) => setSymbol(e.target.value)}
+                    placeholder="例：2330.TW 或 NVDA"
+                    required
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="stock-market" className="block text-xs font-medium text-slate-300">
+                    市場
+                  </label>
+                  <select
+                    id="stock-market"
+                    value={market}
+                    onChange={(e) => setMarket(e.target.value as StockMarket)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  >
+                    <option value="TW">台股 (TW)</option>
+                    <option value="US">美股 (US)</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={securityName}
-                  onChange={(e) => setSecurityName(e.target.value)}
-                  placeholder="名稱（選填，如 台積電）"
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                />
-                <select
-                  value={action}
-                  onChange={(e) => setAction(e.target.value as StockAction)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  <option value="BUY">買進 (BUY)</option>
-                  <option value="SELL">賣出 (SELL)</option>
-                  <option value="DIVIDEND">現金股利 (DIVIDEND)</option>
-                  <option value="STOCK_DIVIDEND">股票股利 (STOCK_DIVIDEND)</option>
-                </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="stock-name" className="block text-xs font-medium text-slate-300">
+                    股票名稱（選填）
+                  </label>
+                  <input
+                    id="stock-name"
+                    type="text"
+                    value={securityName}
+                    onChange={(e) => setSecurityName(e.target.value)}
+                    placeholder="例：台積電、輝達"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="stock-action" className="block text-xs font-medium text-slate-300">
+                    交易動作
+                  </label>
+                  <select
+                    id="stock-action"
+                    value={action}
+                    onChange={(e) => setAction(e.target.value as StockAction)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  >
+                    <option value="BUY">買進 (BUY)</option>
+                    <option value="SELL">賣出 (SELL)</option>
+                    <option value="DIVIDEND">現金股利 (DIVIDEND)</option>
+                    <option value="STOCK_DIVIDEND">股票股利 (STOCK_DIVIDEND)</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={shares}
-                  onChange={(e) => setShares(e.target.value)}
-                  placeholder="股數（支援小數）"
-                  required
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
-                />
-                <input
-                  type="text"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="單價"
-                  required
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
-                />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="stock-shares" className="block text-xs font-medium text-slate-300">
+                    成交股數（支援小數股）
+                  </label>
+                  <input
+                    id="stock-shares"
+                    type="text"
+                    value={shares}
+                    onChange={(e) => setShares(e.target.value)}
+                    placeholder="例：1000 或 0.5"
+                    required
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="stock-price" className="block text-xs font-medium text-slate-300">
+                    成交單價（{market === "US" ? "USD" : "TWD"}）
+                  </label>
+                  <input
+                    id="stock-price"
+                    type="text"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder={market === "US" ? "例：135.50" : "例：980"}
+                    required
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={fee}
-                  onChange={(e) => setFee(e.target.value)}
-                  placeholder="手續費"
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
-                />
-                <input
-                  type="text"
-                  value={tax}
-                  onChange={(e) => setTax(e.target.value)}
-                  placeholder="證交稅"
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
-                />
-                <input
-                  type="date"
-                  value={txDate}
-                  onChange={(e) => setTxDate(e.target.value)}
-                  required
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                />
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="stock-fee" className="block text-xs font-medium text-slate-300">
+                    手續費 (Fee)
+                  </label>
+                  <input
+                    id="stock-fee"
+                    type="text"
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="stock-tax" className="block text-xs font-medium text-slate-300">
+                    證交稅 (Tax)
+                  </label>
+                  <input
+                    id="stock-tax"
+                    type="text"
+                    value={tax}
+                    onChange={(e) => setTax(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="stock-date" className="block text-xs font-medium text-slate-300">
+                    交易日期
+                  </label>
+                  <input
+                    id="stock-date"
+                    type="date"
+                    value={txDate}
+                    onChange={(e) => setTxDate(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  />
+                </div>
               </div>
 
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="備註（選填）"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-              />
+              <div className="space-y-1">
+                <label htmlFor="stock-note" className="block text-xs font-medium text-slate-300">
+                  備註（選填）
+                </label>
+                <input
+                  id="stock-note"
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="例：定期定額、法說會後加碼"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                />
+              </div>
 
               <button
                 type="submit"

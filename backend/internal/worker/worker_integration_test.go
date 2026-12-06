@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,11 +23,12 @@ import (
 )
 
 type mockQuoteProvider struct {
-	name   string
-	date   time.Time
-	close  decimal.Decimal
-	fail   bool
-	called int
+	name       string
+	onlySymbol string
+	date       time.Time
+	close      decimal.Decimal
+	fail       bool
+	called     int
 }
 
 func (m *mockQuoteProvider) Name() string { return m.name }
@@ -37,6 +39,9 @@ func (m *mockQuoteProvider) FetchQuotes(_ context.Context, symbols []string) ([]
 	}
 	out := make([]portfolio.QuoteData, 0, len(symbols))
 	for _, s := range symbols {
+		if m.onlySymbol != "" && s != m.onlySymbol {
+			continue
+		}
 		out = append(out, portfolio.QuoteData{
 			Symbol:        s,
 			TradeDate:     m.date,
@@ -97,15 +102,18 @@ func TestWorkerIntegration_FallbackHolidayLockAndFX(t *testing.T) {
 		t.Fatalf("register: %v", err)
 	}
 	portSvc := portfolio.NewService(pool)
-	sym := fmt.Sprintf("TST%s", uuid.NewString()[:4])
+	sym := strings.ToUpper(fmt.Sprintf("TST%s", uuid.NewString()[:4]))
 	if err := portSvc.AddWatchlist(ctx, reg.User.ID, sym, "US", "Test Corp", "USD"); err != nil {
 		t.Fatalf("add watchlist: %v", err)
 	}
 
 	tradeDate := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	defer func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM stock_daily_prices WHERE symbol = $1`, sym)
+	}()
 	usFallback := &portfolio.FallbackMarketProvider{
-		Primary:   &mockQuoteProvider{name: "FINNHUB", fail: true},
-		Secondary: &mockQuoteProvider{name: "YAHOO", date: tradeDate, close: decimal.RequireFromString("188.25")},
+		Primary:   &mockQuoteProvider{name: "FINNHUB", onlySymbol: sym, fail: true},
+		Secondary: &mockQuoteProvider{name: "YAHOO", onlySymbol: sym, date: tradeDate, close: decimal.RequireFromString("188.25")},
 	}
 
 	runner := worker.NewMarketSyncRunner(pool, rdb, usFallback, usFallback, &mockFXProvider{})
