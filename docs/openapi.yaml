@@ -281,8 +281,120 @@ paths:
       responses:
         "200":
           description: Tag deleted
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [Transactions]
+      parameters:
+        - name: year_month
+          in: query
+          schema: { type: string }
+        - name: start_date
+          in: query
+          schema: { type: string, format: date }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date }
+        - name: type
+          in: query
+          schema: { type: string, enum: [EXPENSE, INCOME, TRANSFER] }
+        - name: account_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: category_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: tag_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer }
+        - name: page_size
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Filtered transaction list with summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListEnvelope"
+    post:
+      operationId: createTransaction
+      tags: [Transactions]
+      responses:
+        "201":
+          description: Transaction created
+  /transactions/{id}:
+    put:
+      operationId: updateTransaction
+      tags: [Transactions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Transaction updated
+    delete:
+      operationId: deleteTransaction
+      tags: [Transactions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Transaction deleted
 components:
   schemas:
+    TransactionDTO:
+      type: object
+      required: [id, type, amount, currency, exchange_rate, base_amount, tx_date, note, source, tags, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        category_id: { type: string, format: uuid }
+        type: { type: string, enum: [EXPENSE, INCOME, TRANSFER] }
+        amount: { type: string }
+        currency: { type: string }
+        exchange_rate: { type: string }
+        base_amount: { type: string }
+        tx_date: { type: string, format: date }
+        note: { type: string }
+        source: { type: string }
+        tags:
+          type: array
+          items: { $ref: "#/components/schemas/TagDTO" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    TransactionListEnvelope:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: object
+          required: [items, summary]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/TransactionDTO" }
+            summary:
+              type: object
+              required: [total_expense, total_income, net_cashflow]
+              properties:
+                total_expense: { type: string }
+                total_income: { type: string }
+                net_cashflow: { type: string }
+        meta: { $ref: "#/components/schemas/Meta" }
     AccountDTO:
       type: object
       required: [id, name, type, currency, initial_balance, current_balance, is_archived, created_at]
