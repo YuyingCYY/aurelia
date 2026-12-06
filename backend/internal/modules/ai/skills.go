@@ -18,6 +18,7 @@ const (
 	ToolGetExpenseAnalytics = "get_expense_analytics"
 	ToolGetCashflowOverview = "get_cashflow_overview"
 	ToolGetStockPortfolio   = "get_stock_portfolio"
+	ToolGetHoldingDetail    = "get_holding_detail"
 )
 
 func argString(args map[string]any, key string) string {
@@ -264,6 +265,73 @@ func RegisterCoreSkills(
 			"holding_count":       len(items),
 			"market_distribution": marketCounts,
 			"holdings":            items,
+		}, nil
+	})
+
+	// 4. stock_intel_brief -> get_holding_detail
+	reg.Register(ToolDefinition{
+		Name:        ToolGetHoldingDetail,
+		Description: "唯讀查詢使用者特定單一個股（如 2330.TW、AAPL）的持倉均價、持股數、未實現損益、已領股利與近期交易明細，可搭配 Google Search Grounding 產出個股新聞與財報情報簡報。",
+		Parameters: map[string]any{
+			"type": "OBJECT",
+			"properties": map[string]any{
+				"symbol": map[string]any{
+					"type":        "STRING",
+					"description": "股票代碼，例如 2330.TW、0050.TW、AAPL、NVDA。",
+				},
+			},
+			"required": []string{"symbol"},
+		},
+	}, func(ctx context.Context, userID uuid.UUID, args map[string]any) (any, error) {
+		symbol := strings.ToUpper(argString(args, "symbol"))
+		if symbol == "" {
+			return map[string]any{
+				"has_holding": false,
+				"message":     "symbol is required",
+			}, nil
+		}
+
+		detail, err := portfolioSvc.GetHoldingDetail(ctx, userID, symbol)
+		if err != nil {
+			// User does not currently hold this symbol -> return clean empty structure
+			return map[string]any{
+				"has_holding": false,
+				"symbol":      symbol,
+				"message":     "使用者目前未持有此標的，請僅就公開市場資訊提供客觀概覽。",
+			}, nil
+		}
+
+		recentTxs := make([]map[string]any, 0, len(detail.Transactions))
+		for i := len(detail.Transactions) - 1; i >= 0 && len(recentTxs) < 10; i-- {
+			tx := detail.Transactions[i]
+			recentTxs = append(recentTxs, map[string]any{
+				"action":       tx.Action,
+				"shares":       tx.Shares,
+				"price":        tx.Price,
+				"total_amount": tx.TotalAmount,
+				"currency":     tx.Currency,
+				"tx_date":      tx.TxDate,
+			})
+		}
+
+		return map[string]any{
+			"has_holding":         true,
+			"symbol":              detail.Holding.Symbol,
+			"market":              detail.Holding.Market,
+			"name":                detail.Holding.Name,
+			"currency":            detail.Holding.Currency,
+			"sector":              detail.Holding.Sector,
+			"held_shares":         detail.Holding.HeldShares,
+			"avg_cost":            detail.Holding.AvgCost,
+			"cost_basis":          detail.Holding.CostBasis,
+			"latest_price":        detail.Holding.LatestPrice,
+			"market_value":        detail.Holding.MarketValue,
+			"unrealized_pnl":      detail.Holding.UnrealizedPnL,
+			"return_percent":      detail.Holding.ReturnPercent,
+			"realized_pnl":        detail.Holding.RealizedPnL,
+			"total_dividends":     detail.Holding.TotalDividends,
+			"is_stale":            detail.Holding.IsStale,
+			"recent_transactions": recentTxs,
 		}, nil
 	})
 }

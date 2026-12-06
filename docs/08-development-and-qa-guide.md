@@ -258,12 +258,12 @@ flowchart LR
 - **必過驗證**：各 Skill 輸出 Schema 驗證、無資料時不捏造數字驗證、PII 洩漏掃描斷言測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 3.4 — 個股新聞財報情報 Skill 與一鍵分析按鈕 (Quick Actions)
+#### PR 3.4 — 個股新聞財報情報 Skill 與一鍵分析按鈕 (Quick Actions) ✅
 - **建議分支**：`feat/ai-stock-intel-quick-actions`
 - **實作項目**：
-  - [ ] 後端：實作 `stock_intel_brief`（結合 `get_holding_detail` + Gemini Google Search Grounding + Citations 來源連結）
-  - [ ] 後端：實作三個 Quick Action 端點（`/ai/quick-actions/stock-brief`、`/expense-audit`、`/portfolio-health`）與 System Prompt 投資免責聲明護欄
-  - [ ] 前端：在個股詳情頁、花費分析頁、投資組合頁加入 `✨ AI 一鍵分析` 按鈕，點擊自動展開 AI 抽屜並串流輸出
+  - [x] 後端：實作 `stock_intel_brief`（結合 `get_holding_detail` + Gemini Google Search Grounding + Citations 來源連結）
+  - [x] 後端：實作三個 Quick Action 端點（`/ai/quick-actions/stock-brief`、`/expense-audit`、`/portfolio-health`）與 System Prompt 投資免責聲明護欄
+  - [x] 前端：在個股詳情頁、花費分析頁、投資組合頁加入 `✨ AI 一鍵分析` 按鈕，點擊自動展開 AI 抽屜並串流輸出
 - **必過驗證**：Quick Actions 整合測試 + **Phase 3 完整系統 E2E 驗收 + 1GB RAM Docker 實測記憶體驗證**
 - **Phase 3 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.0.0` 並推送
 

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type * as echarts from "echarts";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { EChart } from "@/components/charts/echart";
+import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { analyticsApi, resolveTimePresetRange, type TimePreset } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ const presetButtons: Array<{ key: TimePreset; label: string }> = [
 ];
 
 export default function ExpenseAnalyticsPage() {
+  const { openWithPrompt } = useCopilot();
   const initialRange = useMemo(() => resolveTimePresetRange("this_month"), []);
   const [preset, setPreset] = useState<TimePreset>("this_month");
   const [startDate, setStartDate] = useState(initialRange.start_date);
@@ -131,6 +133,18 @@ export default function ExpenseAnalyticsPage() {
           </Link>
           <h1 className="mt-1 text-2xl font-semibold text-slate-50">多維度花費視覺化分析</h1>
         </div>
+        <button
+          type="button"
+          onClick={() =>
+            openWithPrompt(
+              `請呼叫 get_expense_analytics 與 get_cashflow_overview 分析我在 ${startDate.slice(0, 7)} 的花費結構、MoM 變化、Top 標籤、固定開銷與預算執行情況，指出 2-3 個最值得優化的消費習慣並提供具體建議。`
+            )
+          }
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          ✨ AI 診斷本月花費習慣
+        </button>
       </header>
 
       {/* Time Preset Switcher */}
