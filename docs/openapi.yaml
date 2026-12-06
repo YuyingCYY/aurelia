@@ -373,6 +373,91 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExpenseAnalyticsEnvelope"
+  /recurring:
+    get:
+      operationId: listRecurringRules
+      tags: [Cashflow]
+      responses:
+        "200":
+          description: Recurring expenses and loans
+    post:
+      operationId: createRecurringRule
+      tags: [Cashflow]
+      responses:
+        "201":
+          description: Recurring rule created
+  /recurring/{id}:
+    put:
+      operationId: updateRecurringRule
+      tags: [Cashflow]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Recurring rule updated
+    delete:
+      operationId: deleteRecurringRule
+      tags: [Cashflow]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Recurring rule deleted
+  /incomes/profiles:
+    get:
+      operationId: listIncomeProfiles
+      tags: [Cashflow]
+      responses:
+        "200":
+          description: Income profiles
+    post:
+      operationId: createIncomeProfile
+      tags: [Cashflow]
+      responses:
+        "201":
+          description: Income profile created
+  /incomes/profiles/{id}:
+    delete:
+      operationId: deleteIncomeProfile
+      tags: [Cashflow]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Income profile deleted
+  /incomes/monthly:
+    get:
+      operationId: listMonthlyIncomes
+      tags: [Cashflow]
+      parameters:
+        - name: year_month
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Monthly incomes with overrides
+  /incomes/monthly/{year_month}:
+    put:
+      operationId: overrideMonthlyIncome
+      tags: [Cashflow]
+      parameters:
+        - name: year_month
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Monthly income overridden
 components:
   schemas:
     ExpenseAnalyticsDTO:
