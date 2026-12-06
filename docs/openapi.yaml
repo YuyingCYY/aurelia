@@ -578,6 +578,33 @@ paths:
       responses:
         "200":
           description: Budget deleted
+  /settings/ai:
+    get:
+      operationId: getAISettings
+      tags: [AI]
+      responses:
+        "200":
+          description: Current user Gemini BYOK settings (masked API key and preferred model)
+    put:
+      operationId: updateAISettings
+      tags: [AI]
+      responses:
+        "200":
+          description: Encrypted Gemini BYOK key and preferred model saved
+  /settings/ai/key:
+    delete:
+      operationId: deleteAIKey
+      tags: [AI]
+      responses:
+        "200":
+          description: Stored Gemini API key deleted
+  /settings/ai/test:
+    post:
+      operationId: testAIConnection
+      tags: [AI]
+      responses:
+        "200":
+          description: Gemini API connectivity verified
   /system/jobs:
     get:
       operationId: listSystemJobRuns

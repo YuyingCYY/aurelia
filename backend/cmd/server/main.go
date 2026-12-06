@@ -16,6 +16,7 @@ import (
 
 	"github.com/YuyingCYY/aurelia/backend/internal/config"
 	"github.com/YuyingCYY/aurelia/backend/internal/middleware"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/ai"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/auth"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/cashflow"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/ledger"
@@ -72,6 +73,7 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	portfolioSvc := portfolio.NewService(pool)
 	portfolio.NewHandler(portfolioSvc).RegisterRoutes(v1, authMW)
 	wealth.NewHandler(wealth.NewService(pool, ledgerMetaSvc, portfolioSvc)).RegisterRoutes(v1, authMW)
+	ai.NewSettingsHandler(ai.NewSettingsService(pool, cipher, nil)).RegisterRoutes(v1, authMW)
 	if syncRunner != nil {
 		worker.RegisterSystemRoutes(v1, authMW, syncRunner)
 	}
