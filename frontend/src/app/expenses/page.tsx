@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
+import { BarChart3, Plus, Trash2, X } from "lucide-react";
 import { TagPicker } from "@/components/ledger/tag-picker";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { ApiClientError } from "@/lib/api-client";
@@ -150,14 +151,23 @@ export default function ExpensesPage() {
             支援支出、收入與帳戶間轉帳（轉帳不計入花費統計），按 <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300">P</kbd> 可模糊金額。
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-        >
-          <Plus className="h-4 w-4" />
-          快速記帳
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/expenses/analytics"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 hover:border-amber-400 hover:text-amber-300"
+          >
+            <BarChart3 className="h-4 w-4" />
+            視覺化分析
+          </Link>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+          >
+            <Plus className="h-4 w-4" />
+            快速記帳
+          </button>
+        </div>
       </header>
 
       {/* Summary Cards */}

@@ -352,8 +352,82 @@ paths:
       responses:
         "200":
           description: Transaction deleted
+  /analytics/expenses:
+    get:
+      operationId: getExpenseAnalytics
+      tags: [Analytics]
+      parameters:
+        - name: year_month
+          in: query
+          schema: { type: string }
+        - name: start_date
+          in: query
+          schema: { type: string, format: date }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Multi-dimensional expense analytics with MoM comparison
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseAnalyticsEnvelope"
 components:
   schemas:
+    ExpenseAnalyticsDTO:
+      type: object
+      required: [period, total_expense, prev_total_expense, by_category, by_tag, trend]
+      properties:
+        period:
+          type: object
+          required: [start_date, end_date, prev_start_date, prev_end_date, granularity]
+          properties:
+            start_date: { type: string, format: date }
+            end_date: { type: string, format: date }
+            prev_start_date: { type: string, format: date }
+            prev_end_date: { type: string, format: date }
+            granularity: { type: string, enum: [DAILY, MONTHLY] }
+        total_expense: { type: string }
+        prev_total_expense: { type: string }
+        mom_change_percent: { type: [string, "null"] }
+        by_category:
+          type: array
+          items:
+            type: object
+            required: [category_name, color, amount, ratio_percent, tx_count]
+            properties:
+              category_id: { type: string, format: uuid }
+              category_name: { type: string }
+              color: { type: string }
+              amount: { type: string }
+              ratio_percent: { type: string }
+              tx_count: { type: integer }
+        by_tag:
+          type: array
+          items:
+            type: object
+            required: [tag_id, tag_name, color, amount, tx_count]
+            properties:
+              tag_id: { type: string, format: uuid }
+              tag_name: { type: string }
+              color: { type: string }
+              amount: { type: string }
+              tx_count: { type: integer }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [bucket, amount]
+            properties:
+              bucket: { type: string }
+              amount: { type: string }
+    ExpenseAnalyticsEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data: { $ref: "#/components/schemas/ExpenseAnalyticsDTO" }
     TransactionDTO:
       type: object
       required: [id, type, amount, currency, exchange_rate, base_amount, tx_date, note, source, tags, created_at, updated_at]
