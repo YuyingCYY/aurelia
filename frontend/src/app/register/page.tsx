@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { ApiClientError } from "@/lib/api-client";
 import { register, registerSchema } from "@/lib/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { setAuthenticatedUser, refreshUser } = useAuth();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,8 +27,13 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register(parsed.data.email, parsed.data.password, parsed.data.display_name);
-      router.push("/");
+      const res = await register(parsed.data.email, parsed.data.password, parsed.data.display_name);
+      if (res.user) {
+        setAuthenticatedUser(res.user);
+      } else {
+        await refreshUser();
+      }
+      router.replace("/");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "註冊失敗，請稍後再試");
     } finally {
