@@ -213,11 +213,11 @@ flowchart LR
 - **必過驗證**：Mock 外部 API 成功/逾時/429/休市/Fallback 降級測試、Redis 鎖與冪等整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 2.3 — 固定開銷與每月收入自動入帳排程
+#### PR 2.3 — 固定開銷與每月收入自動入帳排程 ✅
 - **建議分支**：`feat/recurring-income-scheduler`
 - **實作項目**：
-  - [ ] 後端：實作 `generate_recurring_tx`（每日 00:05 `Asia/Taipei`）與 `generate_monthly_incomes`（每月 1 號 00:10）
-  - [ ] 後端：實作月底扣款對齊（31 號於 2/4/6/9/11 月自動對齊當月最後一天）、DB Transaction 原子更新 `last_generated_month`、貸款期數遞減與清償自動關閉規則
+  - [x] 後端：實作 `generate_recurring_tx`（每日 00:05 `Asia/Taipei`）與 `generate_monthly_incomes`（每月 1 號 00:10）
+  - [x] 後端：實作月底扣款對齊（31 號於 2/4/6/9/11 月自動對齊當月最後一天）、DB Transaction 原子更新 `last_generated_month`、貸款期數遞減與清償自動關閉規則
 - **必過驗證**：閏年 2/29、平年 2/28、重複執行不重複入帳、最後一期清償自動停用邊緣與整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -383,7 +383,7 @@ flowchart LR
 
 #### E. 排程容錯與冪等邊界
 - [ ] **重複觸發冪等**：同日連續執行 `generate_recurring_tx`、`generate_monthly_incomes`、`snapshot_daily_net_worth` 兩次以上，資料表皆只會存在一筆正確紀錄
-- [ ] **貸款最後一期清償**：`paid_installments + 1 == total_installments` 時自動將 `is_active` 設為 `FALSE`、`principal_remaining` 歸零，下個月不再扣款
+- [x] **貸款最後一期清償**：`paid_installments + 1 == total_installments` 時自動將 `is_active` 設為 `FALSE`、`principal_remaining` 歸零，下個月不再扣款
 - [x] **股市休市日**：TWSE/TPEx/美股 API 回傳日期等於 DB 最新交易日時，標記 `SKIPPED_HOLIDAY` 不重複寫入
 - [x] **主資料源失敗降級**：Primary Provider 回傳 500/429/Timeout 時自動切換 Fallback Provider；全數失敗時記錄 `job_runs` 並觸發指數退避重試，且超過 3 個交易日未更新時 API 回傳 `is_stale: true`
 
