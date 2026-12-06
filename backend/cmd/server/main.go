@@ -73,7 +73,10 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	portfolioSvc := portfolio.NewService(pool)
 	portfolio.NewHandler(portfolioSvc).RegisterRoutes(v1, authMW)
 	wealth.NewHandler(wealth.NewService(pool, ledgerMetaSvc, portfolioSvc)).RegisterRoutes(v1, authMW)
-	ai.NewSettingsHandler(ai.NewSettingsService(pool, cipher, nil)).RegisterRoutes(v1, authMW)
+	aiSettingsSvc := ai.NewSettingsService(pool, cipher, nil)
+	ai.NewSettingsHandler(aiSettingsSvc).RegisterRoutes(v1, authMW)
+	aiOrch := ai.NewOrchestrator(pool, aiSettingsSvc, ai.NewGeminiStreamProvider(), ai.NewToolRegistry())
+	ai.NewChatHandler(aiOrch, redisClient).RegisterRoutes(v1, authMW)
 	if syncRunner != nil {
 		worker.RegisterSystemRoutes(v1, authMW, syncRunner)
 	}

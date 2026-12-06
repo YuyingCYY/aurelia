@@ -241,12 +241,12 @@ flowchart LR
 - **必過驗證**：金鑰密文儲存驗證（DB 不出現明文）、遮罩格式測試、無效金鑰錯誤處理測試
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 3.2 — AI Orchestrator、SSE 串流與對話抽屜 UI
+#### PR 3.2 — AI Orchestrator、SSE 串流與對話抽屜 UI ✅
 - **建議分支**：`feat/ai-chat-sse-orchestrator`
 - **實作項目**：
-  - [ ] 後端：定義薄層 `LLMProvider` Interface 與官方 `google.golang.org/genai` 實作、Tool Calling 循環（上限 5 輪）、上下文滑動視窗（保留近 10 輪）、Token 消耗紀錄、Redis AI 端點 Rate Limiting
-  - [ ] 後端：`ai_conversations` / `ai_messages` CRUD 與 `POST /api/v1/ai/conversations/:id/chat` SSE 串流（`tool_start`、`tool_end`、`token`、`done`、`error`）
-  - [ ] 前端：全域混合式 AI Copilot 抽屜（支援 SSE 逐字渲染、Tool 執行中狀態提示、Markdown 表格渲染、Token 用量顯示、中斷請求 AbortController）
+  - [x] 後端：定義薄層 `LLMProvider` Interface 與官方 `google.golang.org/genai` 實作、Tool Calling 循環（上限 5 輪）、上下文滑動視窗（保留近 10 輪）、Token 消耗紀錄、Redis AI 端點 Rate Limiting
+  - [x] 後端：`ai_conversations` / `ai_messages` CRUD 與 `POST /api/v1/ai/conversations/:id/chat` SSE 串流（`tool_start`、`tool_end`、`token`、`done`、`error`）
+  - [x] 前端：全域混合式 AI Copilot 抽屜（支援 SSE 逐字渲染、Tool 執行中狀態提示、Markdown 表格渲染、Token 用量顯示、中斷請求 AbortController）
 - **必過驗證**：Mock `LLMProvider` 測試 5 輪上限防呆、SSE 客戶端斷線資源釋放、10 輪上下文裁切與整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -389,9 +389,9 @@ flowchart LR
 
 #### F. AI Agent 與 SSE 護欄邊界
 - [x] **未設定或無效的 Gemini API Key**：回傳友善錯誤碼引導設定，不噴出內部 stack trace 或洩漏金鑰
-- [ ] **Tool Calling 無限迴圈保護**：模擬 LLM 連續請求呼叫 Tool 超過 5 輪時強制中斷並回傳安全訊息
+- [x] **Tool Calling 無限迴圈保護**：模擬 LLM 連續請求呼叫 Tool 超過 5 輪時強制中斷並回傳安全訊息
 - [ ] **無帳務資料防幻覺**：當月無任何消費紀錄時，Skill 回傳空摘要結構，確認 Orchestrator 不會出錯
-- [ ] **SSE 中途中斷**：前端取消請求（`context.Canceled`）時，後端立即終止 Gemini 請求並釋放 Goroutine，避免記憶體洩漏
+- [x] **SSE 中途中斷**：前端取消請求（`context.Canceled`）時，後端立即終止 Gemini 請求並釋放 Goroutine，避免記憶體洩漏
 - [ ] **收據照片 OCR 邊界（Phase 4）**：拒絕超過大小上限或非圖片格式（JPEG/PNG/WebP）之檔案；照片不寫入磁碟；模糊圖片回傳友善提示而非寫入錯誤金額
 
 ---
@@ -414,7 +414,7 @@ flowchart LR
 - [x] OpenAPI 型別同步檢查（CI 確認生成的型別檔與規格一致無漂移）
 - [x] 表單驗證 Schema（Zod）：金額格式、日期區間、股票股數與手續費輸入驗證
 - [x] 隱私模糊模式（Privacy Blur）：按下快捷鍵 `P` 或切換按鈕後，所有金額元件套用模糊樣式
-- [ ] SSE Hook 測試：模擬 `tool_start` → `tool_end` → `token` 串流拼接 → `done` 與錯誤重試狀態
+- [x] SSE Hook 測試：模擬 `tool_start` → `tool_end` → `token` 串流拼接 → `done` 與錯誤重試狀態
 
 #### Playwright 關鍵旅程 E2E 測試（以 Mock Gemini / Market API 確保穩定可重現）
 - [ ] **旅程 1（認證與安全）**：註冊 → 登入 → 啟用 2FA → 登出 → 以密碼 + TOTP 重新登入 → 驗證 Cookie 刷新
