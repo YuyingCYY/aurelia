@@ -458,6 +458,76 @@ paths:
       responses:
         "200":
           description: Monthly income overridden
+  /stocks/holdings:
+    get:
+      operationId: listStockHoldings
+      tags: [Portfolio]
+      parameters:
+        - name: market
+          in: query
+          schema: { type: string, enum: [ALL, TW, US] }
+        - name: include_closed
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: User stock holdings with weighted average cost and PnL
+  /stocks/holdings/{symbol}:
+    get:
+      operationId: getStockHoldingDetail
+      tags: [Portfolio]
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Individual stock holding and chronological transactions
+  /stocks/transactions:
+    post:
+      operationId: createStockTransaction
+      tags: [Portfolio]
+      responses:
+        "201":
+          description: Stock transaction recorded
+  /stocks/transactions/{id}:
+    delete:
+      operationId: deleteStockTransaction
+      tags: [Portfolio]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Stock transaction deleted
+  /stocks/watchlist:
+    get:
+      operationId: listStockWatchlist
+      tags: [Portfolio]
+      responses:
+        "200":
+          description: User watchlist
+    post:
+      operationId: addStockWatchlist
+      tags: [Portfolio]
+      responses:
+        "201":
+          description: Added to watchlist
+  /stocks/watchlist/{symbol}:
+    delete:
+      operationId: removeStockWatchlist
+      tags: [Portfolio]
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Removed from watchlist
 components:
   schemas:
     ExpenseAnalyticsDTO:

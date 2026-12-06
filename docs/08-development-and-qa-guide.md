@@ -195,11 +195,11 @@ flowchart LR
 
 ### Phase 2：Automation & Wealth — 台美股與自動化引擎（目標 Tag：`v0.2.0-phase2`）
 
-#### PR 2.1 — 台/美股交易 CRUD 與持倉損益計算
+#### PR 2.1 — 台/美股交易 CRUD 與持倉損益計算 ✅
 - **建議分支**：`feat/stock-portfolio-crud`
 - **實作項目**：
-  - [ ] 後端：`stock_securities`、`stock_transactions`（`BUY`、`SELL`、`CASH_DIVIDEND`、`STOCK_DIVIDEND`）CRUD、加權平均成本法引擎（計算持股數、均價、總成本、已實現損益、未實現損益、報酬率）、關注清單 `stock_watchlist`
-  - [ ] 前端：`/stocks` 投資組合總覽頁（台/美股分頁與合併視角）、`/stocks/[symbol]` 個股詳情與交易紀錄頁
+  - [x] 後端：`stock_securities`、`stock_transactions`（`BUY`、`SELL`、`CASH_DIVIDEND`、`STOCK_DIVIDEND`）CRUD、加權平均成本法引擎（計算持股數、均價、總成本、已實現損益、未實現損益、報酬率）、關注清單 `stock_watchlist`
+  - [x] 前端：`/stocks` 投資組合總覽頁（台/美股分頁與合併視角）、`/stocks/[symbol]` 個股詳情與交易紀錄頁
 - **必過驗證**：均價計算、多次買賣、部分賣出、全數出清後再買進、超賣防呆、股票股利攤薄成本等邊緣測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -339,9 +339,9 @@ flowchart LR
   - [x] 貸款等額本息攤還與剩餘本金／剩餘期數計算
   - [x] 當月收入覆寫邏輯（預設月薪 + 加班/獎金微調優先於 `income_profiles`）
 - **Portfolio (`internal/modules/portfolio`)**
-  - [ ] 加權平均成本（Weighted Average Cost）計算公式
-  - [ ] 含手續費、證交稅（台股）之買賣淨額與已實現／未實現損益計算
-  - [ ] 現金股利（`CASH_DIVIDEND`）與股票股利（`STOCK_DIVIDEND`）對持股數與均價的影響
+  - [x] 加權平均成本（Weighted Average Cost）計算公式
+  - [x] 含手續費、證交稅（台股）之買賣淨額與已實現／未實現損益計算
+  - [x] 現金股利（`CASH_DIVIDEND`）與股票股利（`STOCK_DIVIDEND`）對持股數與均價的影響
 - **AI Orchestrator & Skills (`internal/modules/ai`)**
   - [ ] System Prompt 組裝與上下文滑動視窗裁切（嚴格保留近 10 輪）
   - [ ] Tool Calling 迴圈終止條件（一般回應結束、達 5 輪上限強制結束）
@@ -369,10 +369,10 @@ flowchart LR
 - [x] 使用者查詢起訖日 `start_date > end_date` 或無效日期格式（如 `2026-02-30`）回傳 `400 Bad Request`
 
 #### C. 股票投資組合邊界
-- [ ] **超賣防呆**：賣出股數 > 目前持有股數時拒絕寫入並回傳明確業務錯誤碼
-- [ ] **全數出清後再買進**：持倉歸零後再次買入同一檔股票，平均成本必須從新買入價重新起算，不受先前歷史成本汙染
-- [ ] **零股與美股碎股**：台股零股（如 `100` 股）與美股小數股（如 `0.123456` 股 `NUMERIC(18,6)`）精確計算
-- [ ] **回補歷史交易**：補登一筆日期早於現有賣出紀錄的買進交易時，持倉成本重算邏輯一致
+- [x] **超賣防呆**：賣出股數 > 目前持有股數時拒絕寫入並回傳明確業務錯誤碼
+- [x] **全數出清後再買進**：持倉歸零後再次買入同一檔股票，平均成本必須從新買入價重新起算，不受先前歷史成本汙染
+- [x] **零股與美股碎股**：台股零股（如 `100` 股）與美股小數股（如 `0.123456` 股 `NUMERIC(18,6)`）精確計算
+- [x] **回補歷史交易**：補登一筆日期早於現有賣出紀錄的買進交易時，持倉成本重算邏輯一致
 - [ ] **空持倉 / 剛賣光**：持股數為 0 的標的不再進入排程活躍抓取清單（除非仍在 `stock_watchlist`）
 
 #### D. 資安、認證與租戶隔離邊界
@@ -412,7 +412,7 @@ flowchart LR
 
 #### 前端單元與元件測試 (`Vitest` + Testing Library)
 - [x] OpenAPI 型別同步檢查（CI 確認生成的型別檔與規格一致無漂移）
-- [ ] 表單驗證 Schema（Zod）：金額格式、日期區間、股票股數與手續費輸入驗證
+- [x] 表單驗證 Schema（Zod）：金額格式、日期區間、股票股數與手續費輸入驗證
 - [x] 隱私模糊模式（Privacy Blur）：按下快捷鍵 `P` 或切換按鈕後，所有金額元件套用模糊樣式
 - [ ] SSE Hook 測試：模擬 `tool_start` → `tool_end` → `token` 串流拼接 → `done` 與錯誤重試狀態
 
