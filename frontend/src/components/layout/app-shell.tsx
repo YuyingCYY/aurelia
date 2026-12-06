@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, EyeOff, LayoutDashboard, Receipt, Repeat, Settings, TrendingUp } from "lucide-react";
+import { Eye, EyeOff, LayoutDashboard, Receipt, Repeat, Settings, Sparkles, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
+import { CopilotDrawer } from "@/components/ai/copilot-drawer";
+import { CopilotProvider, useCopilot } from "@/components/providers/copilot-provider";
 import { usePrivacyBlur } from "@/components/providers/privacy-blur-provider";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +18,18 @@ const navItems = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <CopilotProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </CopilotProvider>
+  );
+}
+
+function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { isBlurred, toggleBlur } = usePrivacyBlur();
+  const { openDrawer } = useCopilot();
+  const isAuthPage = pathname === "/login" || pathname === "/register";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0b0f17] text-slate-100 md:flex-row">
@@ -55,10 +67,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
+        {!isAuthPage && (
+          <button
+            type="button"
+            onClick={openDrawer}
+            className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+          >
+            <Sparkles className="h-4 w-4" />
+            AI 財務助理
+          </button>
+        )}
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">{children}</main>
+
+      {!isAuthPage && (
+        <button
+          type="button"
+          onClick={openDrawer}
+          aria-label="開啟 AI 財務助理"
+          className="fixed bottom-20 right-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3.5 py-2.5 text-xs font-semibold text-slate-950 shadow-lg hover:bg-amber-400 md:bottom-6 md:right-6"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span className="hidden sm:inline">AI 助理</span>
+        </button>
+      )}
+      <CopilotDrawer />
 
       {/* Mobile Bottom Tab */}
       <nav

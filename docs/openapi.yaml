@@ -578,6 +578,55 @@ paths:
       responses:
         "200":
           description: Budget deleted
+  /ai/conversations:
+    get:
+      operationId: listAIConversations
+      tags: [AI]
+      responses:
+        "200":
+          description: User AI conversation list
+    post:
+      operationId: createAIConversation
+      tags: [AI]
+      responses:
+        "201":
+          description: AI conversation created
+  /ai/conversations/{id}/messages:
+    get:
+      operationId: listAIMessages
+      tags: [AI]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Conversation messages
+  /ai/conversations/{id}:
+    delete:
+      operationId: deleteAIConversation
+      tags: [AI]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Conversation deleted
+  /ai/conversations/{id}/chat:
+    post:
+      operationId: streamAIChat
+      tags: [AI]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Server-Sent Events (SSE) stream with tool_start, tool_end, token, done, and error events
   /settings/ai:
     get:
       operationId: getAISettings
