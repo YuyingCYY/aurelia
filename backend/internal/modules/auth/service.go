@@ -66,11 +66,18 @@ type ClientMeta struct {
 }
 
 type Service struct {
-	pool   *pgxpool.Pool
-	q      *sqlc.Queries
-	tokens *TokenManager
-	cipher *crypto.Cipher
-	now    func() time.Time
+	pool             *pgxpool.Pool
+	q                *sqlc.Queries
+	tokens           *TokenManager
+	cipher           *crypto.Cipher
+	now              func() time.Time
+	onUserRegistered func(ctx context.Context, userID uuid.UUID, baseCurrency string) error
+}
+
+// SetOnUserRegistered registers a hook executed right after a new user account is created
+// (used to seed default accounts and categories without tight module coupling).
+func (s *Service) SetOnUserRegistered(fn func(ctx context.Context, userID uuid.UUID, baseCurrency string) error) {
+	s.onUserRegistered = fn
 }
 
 func NewService(pool *pgxpool.Pool, tokens *TokenManager, cipher *crypto.Cipher) *Service {
@@ -120,6 +127,12 @@ func (s *Service) Register(ctx context.Context, email, password, displayName, ba
 			return nil, ErrEmailExists
 		}
 		return nil, fmt.Errorf("create user: %w", err)
+	}
+
+	if s.onUserRegistered != nil {
+		if err := s.onUserRegistered(ctx, user.ID, strings.TrimSpace(user.BaseCurrency)); err != nil {
+			return nil, fmt.Errorf("seed user defaults: %w", err)
+		}
 	}
 
 	s.logAudit(ctx, uuid.NullUUID{UUID: user.ID, Valid: true}, "REGISTER", meta, nil)
