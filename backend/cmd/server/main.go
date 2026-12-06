@@ -17,6 +17,7 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/config"
 	"github.com/YuyingCYY/aurelia/backend/internal/middleware"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/auth"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/cashflow"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/ledger"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/cache"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/crypto"
@@ -64,6 +65,7 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	ledger.NewMetaHandler(ledgerMetaSvc).RegisterRoutes(v1, authMW)
 	ledger.NewTxHandler(ledger.NewTxService(pool)).RegisterRoutes(v1, authMW)
 	ledger.NewAnalyticsHandler(ledger.NewAnalyticsService(pool)).RegisterRoutes(v1, authMW)
+	cashflow.NewHandler(cashflow.NewService(pool)).RegisterRoutes(v1, authMW)
 
 	return router
 }
