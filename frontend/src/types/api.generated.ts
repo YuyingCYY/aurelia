@@ -293,10 +293,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTransactions"];
+        put?: never;
+        post: operations["createTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTransaction"];
+        post?: never;
+        delete: operations["deleteTransaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TransactionDTO: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id?: string;
+            /** Format: uuid */
+            to_account_id?: string;
+            /** Format: uuid */
+            category_id?: string;
+            /** @enum {string} */
+            type: "EXPENSE" | "INCOME" | "TRANSFER";
+            amount: string;
+            currency: string;
+            exchange_rate: string;
+            base_amount: string;
+            /** Format: date */
+            tx_date: string;
+            note: string;
+            source: string;
+            tags: components["schemas"]["TagDTO"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TransactionListEnvelope: {
+            /** @constant */
+            success: true;
+            data: {
+                items: components["schemas"]["TransactionDTO"][];
+                summary: {
+                    total_expense: string;
+                    total_income: string;
+                    net_cashflow: string;
+                };
+            };
+            meta: components["schemas"]["Meta"];
+        };
         AccountDTO: {
             /** Format: uuid */
             id: string;
@@ -897,6 +967,95 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Tag deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listTransactions: {
+        parameters: {
+            query?: {
+                year_month?: string;
+                start_date?: string;
+                end_date?: string;
+                type?: "EXPENSE" | "INCOME" | "TRANSFER";
+                account_id?: string;
+                category_id?: string;
+                tag_id?: string;
+                q?: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Filtered transaction list with summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionListEnvelope"];
+                };
+            };
+        };
+    };
+    createTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transaction created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transaction updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transaction deleted */
             200: {
                 headers: {
                     [name: string]: unknown;
