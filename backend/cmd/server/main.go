@@ -25,9 +25,10 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/db"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/httpx"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/logger"
+	"github.com/YuyingCYY/aurelia/backend/internal/worker"
 )
 
-func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redisClient *redis.Client, cipher *crypto.Cipher) *gin.Engine {
+func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redisClient *redis.Client, cipher *crypto.Cipher, syncRunner *worker.MarketSyncRunner) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery(), middleware.RequestLogger(log))
 
@@ -68,6 +69,9 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	ledger.NewAnalyticsHandler(ledger.NewAnalyticsService(pool)).RegisterRoutes(v1, authMW)
 	cashflow.NewHandler(cashflow.NewService(pool)).RegisterRoutes(v1, authMW)
 	portfolio.NewHandler(portfolio.NewService(pool)).RegisterRoutes(v1, authMW)
+	if syncRunner != nil {
+		worker.RegisterSystemRoutes(v1, authMW, syncRunner)
+	}
 
 	return router
 }
@@ -105,7 +109,21 @@ func main() {
 	}
 	defer func() { _ = redisClient.Close() }()
 
-	router := buildRouter(cfg, log, pool, redisClient, cipher)
+	yahooProvider := portfolio.NewYahooChartProvider()
+	usProvider := &portfolio.FallbackMarketProvider{
+		Primary:   portfolio.NewFinnhubProvider(cfg.FinnhubAPIKey),
+		Secondary: yahooProvider,
+	}
+	syncRunner := worker.NewMarketSyncRunner(pool, redisClient, yahooProvider, usProvider, portfolio.NewOpenERFXProvider())
+	workerEngine, err := worker.NewEngine(cfg.RedisURL, syncRunner, log)
+	if err != nil {
+		log.Error("failed to init asynq worker engine", slog.Any("error", err))
+		os.Exit(1)
+	}
+	workerEngine.Start()
+	defer workerEngine.Shutdown()
+
+	router := buildRouter(cfg, log, pool, redisClient, cipher, syncRunner)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.ServerPort,

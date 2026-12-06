@@ -528,6 +528,25 @@ paths:
       responses:
         "200":
           description: Removed from watchlist
+  /system/jobs:
+    get:
+      operationId: listSystemJobRuns
+      tags: [System]
+      responses:
+        "200":
+          description: Recent scheduler job run history
+  /system/jobs/{name}/trigger:
+    post:
+      operationId: triggerSystemJob
+      tags: [System]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, enum: [sync_tw_stock_prices, sync_us_stock_prices, sync_fx_rates] }
+      responses:
+        "200":
+          description: Job executed synchronously
 components:
   schemas:
     ExpenseAnalyticsDTO:

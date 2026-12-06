@@ -14,6 +14,7 @@ import {
   type AccountType,
   type CategoryType,
 } from "@/lib/ledger-meta";
+import { systemJobsApi } from "@/lib/system-jobs";
 
 const accountTypeLabels: Record<AccountType, string> = {
   CASH: "現金",
@@ -51,6 +52,18 @@ export default function SettingsPage() {
   const tagsQuery = useQuery({
     queryKey: ["tags"],
     queryFn: () => ledgerMetaApi.listTags(),
+  });
+  const jobsQuery = useQuery({
+    queryKey: ["system", "jobs"],
+    queryFn: systemJobsApi.listRuns,
+  });
+  const triggerJobMut = useMutation({
+    mutationFn: systemJobsApi.trigger,
+    onSuccess: () => {
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ["system", "jobs"] });
+    },
+    onError: (err) => setError(err instanceof ApiClientError ? err.message : "觸發排程同步失敗"),
   });
 
   const createAccMut = useMutation({
@@ -322,6 +335,56 @@ export default function SettingsPage() {
             </span>
           ))}
         </div>
+      </div>
+
+      {/* Scheduler Job Runs */}
+      <div className="rounded-xl border border-slate-800 bg-[#111827] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100">排程與市場報價同步狀態</h2>
+            <p className="text-xs text-slate-400">檢視最近一次台股、美股收盤價與匯率排程執行紀錄。</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["sync_tw_stock_prices", "同步台股"],
+                ["sync_us_stock_prices", "同步美股"],
+                ["sync_fx_rates", "同步匯率"],
+              ] as const
+            ).map(([jobName, label]) => (
+              <button
+                key={jobName}
+                type="button"
+                disabled={triggerJobMut.isPending}
+                onClick={() => triggerJobMut.mutate(jobName)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-amber-400 hover:text-amber-300 disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {jobsQuery.data?.length ? (
+          <ul className="divide-y divide-slate-800 text-xs">
+            {jobsQuery.data.slice(0, 8).map((run) => (
+              <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-slate-200">{run.job_name}</span>
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-amber-300">
+                    {run.status}
+                  </span>
+                  <span className="text-slate-400">({run.processed_count} 筆)</span>
+                </div>
+                <span className="font-mono text-slate-500">
+                  {new Date(run.started_at).toLocaleString("zh-TW")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-slate-400">尚無排程執行紀錄。</p>
+        )}
       </div>
     </section>
   );

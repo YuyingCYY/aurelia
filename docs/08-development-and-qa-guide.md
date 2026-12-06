@@ -203,13 +203,13 @@ flowchart LR
 - **必過驗證**：均價計算、多次買賣、部分賣出、全數出清後再買進、超賣防呆、股票股利攤薄成本等邊緣測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 2.2 — Asynq 排程引擎、台美股收盤價與匯率同步
+#### PR 2.2 — Asynq 排程引擎、台美股收盤價與匯率同步 ✅
 - **建議分支**：`feat/market-data-fx-scheduler`
 - **實作項目**：
-  - [ ] 後端：整合 Asynq Worker + Cron 排程、Redis 分散式鎖、`job_runs` 執行紀錄表
-  - [ ] 後端：Market Data Provider 介面與實作（TWSE/TPEx Primary → Yahoo v8 Fallback；Yahoo/Finnhub Primary → Alpha Vantage/Stooq Fallback）
-  - [ ] 後端：實作按需活躍標的查詢、`sync_tw_stock_prices`、`sync_us_stock_prices`（含 DST 時區）、`sync_fx_rates`、休市日 `SKIPPED_HOLIDAY` 處理與指數退避重試
-  - [ ] 前端：系統設定頁顯示最近排程同步狀態、持倉列表超過 3 個交易日未更新顯示 Stale Data 黃色警示徽章
+  - [x] 後端：整合 Asynq Worker + Cron 排程、Redis 分散式鎖、`job_runs` 執行紀錄表
+  - [x] 後端：Market Data Provider 介面與實作（TWSE/TPEx Primary → Yahoo v8 Fallback；Yahoo/Finnhub Primary → Alpha Vantage/Stooq Fallback）
+  - [x] 後端：實作按需活躍標的查詢、`sync_tw_stock_prices`、`sync_us_stock_prices`（含 DST 時區）、`sync_fx_rates`、休市日 `SKIPPED_HOLIDAY` 處理與指數退避重試
+  - [x] 前端：系統設定頁顯示最近排程同步狀態、持倉列表超過 3 個交易日未更新顯示 Stale Data 黃色警示徽章
 - **必過驗證**：Mock 外部 API 成功/逾時/429/休市/Fallback 降級測試、Redis 鎖與冪等整合測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
@@ -384,8 +384,8 @@ flowchart LR
 #### E. 排程容錯與冪等邊界
 - [ ] **重複觸發冪等**：同日連續執行 `generate_recurring_tx`、`generate_monthly_incomes`、`snapshot_daily_net_worth` 兩次以上，資料表皆只會存在一筆正確紀錄
 - [ ] **貸款最後一期清償**：`paid_installments + 1 == total_installments` 時自動將 `is_active` 設為 `FALSE`、`principal_remaining` 歸零，下個月不再扣款
-- [ ] **股市休市日**：TWSE/TPEx/美股 API 回傳日期等於 DB 最新交易日時，標記 `SKIPPED_HOLIDAY` 不重複寫入
-- [ ] **主資料源失敗降級**：Primary Provider 回傳 500/429/Timeout 時自動切換 Fallback Provider；全數失敗時記錄 `job_runs` 並觸發指數退避重試，且超過 3 個交易日未更新時 API 回傳 `is_stale: true`
+- [x] **股市休市日**：TWSE/TPEx/美股 API 回傳日期等於 DB 最新交易日時，標記 `SKIPPED_HOLIDAY` 不重複寫入
+- [x] **主資料源失敗降級**：Primary Provider 回傳 500/429/Timeout 時自動切換 Fallback Provider；全數失敗時記錄 `job_runs` 並觸發指數退避重試，且超過 3 個交易日未更新時 API 回傳 `is_stale: true`
 
 #### F. AI Agent 與 SSE 護欄邊界
 - [ ] **未設定或無效的 Gemini API Key**：回傳友善錯誤碼引導設定，不噴出內部 stack trace 或洩漏金鑰
@@ -404,7 +404,7 @@ flowchart LR
 - [ ] **資料表約束驗證**：外鍵刪除行為、`UNIQUE` 約束（如 `net_worth_snapshots(user_id, snapshot_date)`、`stock_daily_prices(symbol, trade_date)`）生效
 - [ ] **`sqlc` 複雜查詢驗證**：多維篩選（日期 + 類別 + 多標籤 + 分頁）、活躍股票標的 `EXISTS` 查詢、窗口函數與聚合查詢結果與預期完全一致
 - [ ] **HTTP API 完整鏈路**：走過 Router → Rate Limit → JWT Auth → Tenant Context → Handler → Service → PostgreSQL，驗證統一 Response Envelope、Cookie 屬性（`HttpOnly; SameSite=Strict`）與 HTTP 狀態碼
-- [ ] **Asynq + Redis 整合**：驗證分散式鎖在併發觸發時僅允許單一 Worker 執行，以及任務失敗後正確進入重試佇列
+- [x] **Asynq + Redis 整合**：驗證分散式鎖在併發觸發時僅允許單一 Worker 執行，以及任務失敗後正確進入重試佇列
 
 ---
 

@@ -17,6 +17,7 @@ export interface HoldingItem {
   total_dividends: string;
   latest_price?: string;
   price_date?: string;
+  is_stale?: boolean;
   change_percent?: string;
   market_value?: string;
   unrealized_pnl?: string;
