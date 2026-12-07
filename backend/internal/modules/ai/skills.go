@@ -178,8 +178,30 @@ func RegisterCoreSkills(
 			})
 		}
 
+		goalsOv, _ := wealthSvc.ListGoalsOverview(ctx, userID)
+		goalSummaries := make([]map[string]any, 0)
+		var emergencyFundInfo map[string]any
+		if goalsOv != nil {
+			emergencyFundInfo = map[string]any{
+				"avg_monthly_savings":        goalsOv.AvgMonthlySavings,
+				"recommended_emergency_fund": goalsOv.RecommendedEmergencyFund,
+				"emergency_fund_months":      goalsOv.EmergencyFundMonths,
+			}
+			for _, g := range goalsOv.Goals {
+				goalSummaries = append(goalSummaries, map[string]any{
+					"name":                       g.Name,
+					"category":                   g.Category,
+					"target_amount":              g.TargetAmount,
+					"effective_current_amount":   g.EffectiveCurrentAmount,
+					"progress_percent":           g.ProgressPercent,
+					"status":                     g.Status,
+					"estimated_completion_month": g.EstimatedCompletionMonth,
+				})
+			}
+		}
+
 		netCashflow := totalIncome.Sub(totalRecurring)
-		hasData := len(incomeItems) > 0 || activeRecurringCount > 0 || len(budgetSummaries) > 0
+		hasData := len(incomeItems) > 0 || activeRecurringCount > 0 || len(budgetSummaries) > 0 || len(goalSummaries) > 0
 
 		return map[string]any{
 			"has_data":                hasData,
@@ -191,6 +213,8 @@ func RegisterCoreSkills(
 			"active_recurring_count":  activeRecurringCount,
 			"active_loans":            activeLoans,
 			"budgets":                 budgetSummaries,
+			"financial_goals":         goalSummaries,
+			"emergency_fund_summary":  emergencyFundInfo,
 		}, nil
 	})
 

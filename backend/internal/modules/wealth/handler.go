@@ -30,6 +30,12 @@ func (h *Handler) RegisterRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc) {
 	budgets.GET("", h.listBudgets)
 	budgets.POST("", h.upsertBudget)
 	budgets.DELETE("/:id", h.deleteBudget)
+
+	goals := v1.Group("/goals", authMW)
+	goals.GET("", h.listGoals)
+	goals.POST("", h.createGoal)
+	goals.PUT("/:id", h.updateGoal)
+	goals.DELETE("/:id", h.deleteGoal)
 }
 
 func (h *Handler) getDashboardNetWorth(c *gin.Context) {
@@ -161,6 +167,131 @@ func (h *Handler) deleteBudget(c *gin.Context) {
 			return
 		}
 		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to delete budget")
+		return
+	}
+	httpx.OK(c, gin.H{"deleted": true})
+}
+
+func (h *Handler) listGoals(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	ov, err := h.svc.ListGoalsOverview(c.Request.Context(), userID)
+	if err != nil {
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to load financial goals")
+		return
+	}
+	httpx.OK(c, ov)
+}
+
+type upsertGoalReq struct {
+	Name            string  `json:"name" binding:"required"`
+	Category        string  `json:"category"`
+	TargetAmount    string  `json:"target_amount" binding:"required"`
+	CurrentAmount   string  `json:"current_amount"`
+	LinkedAccountID *string `json:"linked_account_id"`
+	Currency        string  `json:"currency"`
+	TargetDate      string  `json:"target_date"`
+}
+
+func parseGoalReq(c *gin.Context) (*UpsertGoalInput, bool) {
+	var req upsertGoalReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
+		return nil, false
+	}
+	var accID *uuid.UUID
+	if req.LinkedAccountID != nil && *req.LinkedAccountID != "" {
+		parsed, err := uuid.Parse(*req.LinkedAccountID)
+		if err != nil {
+			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid linked_account_id")
+			return nil, false
+		}
+		accID = &parsed
+	}
+	return &UpsertGoalInput{
+		Name:            req.Name,
+		Category:        req.Category,
+		TargetAmount:    req.TargetAmount,
+		CurrentAmount:   req.CurrentAmount,
+		LinkedAccountID: accID,
+		Currency:        req.Currency,
+		TargetDate:      req.TargetDate,
+	}, true
+}
+
+func (h *Handler) createGoal(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	in, ok := parseGoalReq(c)
+	if !ok {
+		return
+	}
+	dto, err := h.svc.CreateGoal(c.Request.Context(), userID, *in)
+	if err != nil {
+		if errors.Is(err, ErrInvalidInput) {
+			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
+			return
+		}
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to create goal")
+		return
+	}
+	httpx.Created(c, dto)
+}
+
+func (h *Handler) updateGoal(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid goal id")
+		return
+	}
+	in, ok := parseGoalReq(c)
+	if !ok {
+		return
+	}
+	dto, err := h.svc.UpdateGoal(c.Request.Context(), userID, id, *in)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			httpx.Fail(c, http.StatusNotFound, httpx.CodeNotFound, "goal not found")
+			return
+		}
+		if errors.Is(err, ErrInvalidInput) {
+			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
+			return
+		}
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to update goal")
+		return
+	}
+	httpx.OK(c, dto)
+}
+
+func (h *Handler) deleteGoal(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid goal id")
+		return
+	}
+	if err := h.svc.DeleteGoal(c.Request.Context(), userID, id); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			httpx.Fail(c, http.StatusNotFound, httpx.CodeNotFound, "goal not found")
+			return
+		}
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to delete goal")
 		return
 	}
 	httpx.OK(c, gin.H{"deleted": true})
