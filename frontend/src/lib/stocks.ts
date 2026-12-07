@@ -68,9 +68,20 @@ export const createStockTxSchema = z.object({
   note: z.string().max(500).optional(),
 });
 
+export function normalizeStockSymbol(symbol: string, market: StockMarket): string {
+  const s = symbol.trim().toUpperCase();
+  if (!s) return "";
+  if (market === "TW" && !s.includes(".")) {
+    return `${s}.TW`;
+  }
+  return s;
+}
+
 export const stocksApi = {
-  listHoldings: (market: "ALL" | StockMarket = "ALL") =>
-    authFetch<HoldingItem[]>(`/stocks/holdings?market=${market}`),
+  listHoldings: (market: "ALL" | StockMarket = "ALL", includeClosed = false) =>
+    authFetch<HoldingItem[]>(
+      `/stocks/holdings?market=${market}&include_closed=${includeClosed ? "true" : "false"}`
+    ),
   getHoldingDetail: (symbol: string) =>
     authFetch<HoldingDetailData>(`/stocks/holdings/${encodeURIComponent(symbol)}`),
   createTransaction: (body: z.infer<typeof createStockTxSchema>) =>

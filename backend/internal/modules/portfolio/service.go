@@ -94,6 +94,20 @@ func NewService(pool *pgxpool.Pool) *Service {
 	}
 }
 
+// NormalizeSymbol trims, uppercases, and automatically appends ".TW" for Taiwan stocks
+// when the user omits a market suffix (e.g. "2330" -> "2330.TW"), while preserving explicit
+// suffixes such as ".TW" or ".TWO".
+func NormalizeSymbol(symbol, market string) string {
+	s := strings.ToUpper(strings.TrimSpace(symbol))
+	if s == "" {
+		return ""
+	}
+	if strings.ToUpper(strings.TrimSpace(market)) == "TW" && !strings.Contains(s, ".") {
+		return s + ".TW"
+	}
+	return s
+}
+
 func normalizeMarketAndCurrency(market, currency string) (string, string, error) {
 	m := strings.ToUpper(strings.TrimSpace(market))
 	if m != "TW" && m != "US" {
@@ -127,13 +141,13 @@ func parseNonNegativeDecimal(raw string) (decimal.Decimal, error) {
 // CreateTransaction atomically inserts a stock transaction and validates full chronological
 // position integrity (preventing oversell even for backdated trades).
 func (s *Service) CreateTransaction(ctx context.Context, userID uuid.UUID, in CreateStockTxInput) (*StockTxDTO, error) {
-	symbol := strings.ToUpper(strings.TrimSpace(in.Symbol))
-	if symbol == "" {
-		return nil, fmt.Errorf("%w: symbol is required", ErrInvalidInput)
-	}
 	market, currency, err := normalizeMarketAndCurrency(in.Market, in.Currency)
 	if err != nil {
 		return nil, err
+	}
+	symbol := NormalizeSymbol(in.Symbol, market)
+	if symbol == "" {
+		return nil, fmt.Errorf("%w: symbol is required", ErrInvalidInput)
 	}
 	action := strings.ToUpper(strings.TrimSpace(in.Action))
 	if action != "BUY" && action != "SELL" && action != "DIVIDEND" && action != "STOCK_DIVIDEND" && action != "SPLIT" {
@@ -439,13 +453,13 @@ func (s *Service) ListWatchlist(ctx context.Context, userID uuid.UUID) ([]Watchl
 }
 
 func (s *Service) AddWatchlist(ctx context.Context, userID uuid.UUID, symbol, market, name, currency string) error {
-	symbol = strings.ToUpper(strings.TrimSpace(symbol))
-	if symbol == "" {
-		return fmt.Errorf("%w: symbol required", ErrInvalidInput)
-	}
 	m, c, err := normalizeMarketAndCurrency(market, currency)
 	if err != nil {
 		return err
+	}
+	symbol = NormalizeSymbol(symbol, m)
+	if symbol == "" {
+		return fmt.Errorf("%w: symbol required", ErrInvalidInput)
 	}
 	if strings.TrimSpace(name) == "" {
 		name = symbol

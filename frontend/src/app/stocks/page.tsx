@@ -9,6 +9,7 @@ import { MoneyAmount } from "@/components/ui/money-amount";
 import { ApiClientError } from "@/lib/api-client";
 import {
   createStockTxSchema,
+  normalizeStockSymbol,
   stocksApi,
   type StockAction,
   type StockMarket,
@@ -24,6 +25,7 @@ export default function StocksPage() {
   const qc = useQueryClient();
   const { openWithPrompt } = useCopilot();
   const [marketFilter, setMarketFilter] = useState<"ALL" | StockMarket>("ALL");
+  const [includeClosed, setIncludeClosed] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -44,8 +46,8 @@ export default function StocksPage() {
   const [wlMarket, setWlMarket] = useState<StockMarket>("US");
 
   const holdingsQuery = useQuery({
-    queryKey: ["stocks", "holdings", marketFilter],
-    queryFn: () => stocksApi.listHoldings(marketFilter),
+    queryKey: ["stocks", "holdings", marketFilter, includeClosed],
+    queryFn: () => stocksApi.listHoldings(marketFilter, includeClosed),
   });
   const watchlistQuery = useQuery({
     queryKey: ["stocks", "watchlist"],
@@ -86,7 +88,7 @@ export default function StocksPage() {
     e.preventDefault();
     setFormError(null);
     const parsed = createStockTxSchema.safeParse({
-      symbol: symbol.toUpperCase(),
+      symbol: normalizeStockSymbol(symbol, market),
       market,
       security_name: securityName || undefined,
       action,
@@ -104,10 +106,26 @@ export default function StocksPage() {
     createTradeMut.mutate(parsed.data);
   };
 
+  const openQuickSell = (h: { symbol: string; market: StockMarket; name: string; held_shares: string; latest_price?: string }) => {
+    setSymbol(h.symbol);
+    setMarket(h.market);
+    setSecurityName(h.name !== h.symbol ? h.name : "");
+    setAction("SELL");
+    setShares(String(Number(h.held_shares)));
+    setPrice(h.latest_price ? String(Number(h.latest_price)) : "");
+    setFee("0");
+    setTax("0");
+    setTxDate(todayISO());
+    setNote("");
+    setFormError(null);
+    setModalOpen(true);
+  };
+
   const handleWatchlistSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!wlSymbol.trim()) return;
-    addWlMut.mutate({ symbol: wlSymbol.trim().toUpperCase(), market: wlMarket });
+    const normalized = normalizeStockSymbol(wlSymbol, wlMarket);
+    if (!normalized) return;
+    addWlMut.mutate({ symbol: normalized, market: wlMarket });
   };
 
   return (
@@ -141,23 +159,34 @@ export default function StocksPage() {
         </div>
       </header>
 
-      {/* Market Tabs */}
-      <div className="flex gap-2">
-        {(["ALL", "TW", "US"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMarketFilter(m)}
-            className={cn(
-              "rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors",
-              marketFilter === m
-                ? "bg-amber-500 text-slate-950"
-                : "border border-slate-800 bg-[#111827] text-slate-300 hover:border-slate-600",
-            )}
-          >
-            {m === "ALL" ? "全部市場" : m === "TW" ? "台股 (TW)" : "美股 (US)"}
-          </button>
-        ))}
+      {/* Market Tabs & Closed Holdings Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2">
+          {(["ALL", "TW", "US"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMarketFilter(m)}
+              className={cn(
+                "rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors",
+                marketFilter === m
+                  ? "bg-amber-500 text-slate-950"
+                  : "border border-slate-800 bg-[#111827] text-slate-300 hover:border-slate-600",
+              )}
+            >
+              {m === "ALL" ? "全部市場" : m === "TW" ? "台股 (TW)" : "美股 (US)"}
+            </button>
+          ))}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+          <input
+            type="checkbox"
+            checked={includeClosed}
+            onChange={(e) => setIncludeClosed(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-600 accent-amber-500"
+          />
+          顯示已出清／已賣出標的
+        </label>
       </div>
 
       {/* Holdings Table */}
@@ -171,12 +200,16 @@ export default function StocksPage() {
                 <th className="px-4 py-3 text-right">均價</th>
                 <th className="px-4 py-3 text-right">最新收盤</th>
                 <th className="px-4 py-3 text-right">總成本</th>
-                <th className="px-4 py-3 text-right">未實現損益</th>
+                <th className="px-4 py-3 text-right">未實現／已實現損益</th>
+                <th className="px-4 py-3 text-right">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {holdingsQuery.data.map((h) => {
+                const sharesNum = Number(h.held_shares);
+                const isClosed = sharesNum <= 0;
                 const pnlNum = h.unrealized_pnl ? Number(h.unrealized_pnl) : 0;
+                const realizedNum = Number(h.realized_pnl);
                 return (
                   <tr key={h.symbol} className="hover:bg-slate-900/50">
                     <td className="px-4 py-3">
@@ -185,10 +218,15 @@ export default function StocksPage() {
                         <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
                           {h.market}
                         </span>
+                        {isClosed && (
+                          <span className="ml-1.5 rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-slate-300">
+                            已出清
+                          </span>
+                        )}
                         <p className="text-xs text-slate-400">{h.name}</p>
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-200">{Number(h.held_shares)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-200">{sharesNum}</td>
                     <td className="px-4 py-3 text-right">
                       <MoneyAmount value={h.avg_cost} currency={h.currency} className="text-slate-200" />
                     </td>
@@ -210,7 +248,14 @@ export default function StocksPage() {
                       <MoneyAmount value={h.cost_basis} currency={h.currency} className="text-slate-300" />
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {h.unrealized_pnl ? (
+                      {isClosed ? (
+                        <div className="flex flex-col items-end">
+                          <span className="text-[10px] text-slate-400">已實現</span>
+                          <span className={cn("font-semibold", realizedNum >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                            <MoneyAmount value={h.realized_pnl} currency={h.currency} />
+                          </span>
+                        </div>
+                      ) : h.unrealized_pnl ? (
                         <span className={cn("font-semibold", pnlNum >= 0 ? "text-emerald-400" : "text-rose-400")}>
                           <MoneyAmount value={h.unrealized_pnl} currency={h.currency} />
                           {h.return_percent && <span className="ml-1 text-xs">({h.return_percent}%)</span>}
@@ -218,6 +263,25 @@ export default function StocksPage() {
                       ) : (
                         <span className="text-xs text-slate-500">—</span>
                       )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {!isClosed && (
+                          <button
+                            type="button"
+                            onClick={() => openQuickSell(h)}
+                            className="rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                          >
+                            賣出
+                          </button>
+                        )}
+                        <Link
+                          href={`/stocks/${encodeURIComponent(h.symbol)}`}
+                          className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-300"
+                        >
+                          明細 / 刪除
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -241,7 +305,7 @@ export default function StocksPage() {
             type="text"
             value={wlSymbol}
             onChange={(e) => setWlSymbol(e.target.value)}
-            placeholder="輸入代號（如 0050.TW 或 AAPL）"
+            placeholder="輸入代號（台股直接填 0050 會自動補 .TW，美股填 AAPL）"
             className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm uppercase text-slate-100"
           />
           <select
@@ -311,7 +375,7 @@ export default function StocksPage() {
                     type="text"
                     value={symbol}
                     onChange={(e) => setSymbol(e.target.value)}
-                    placeholder="例：2330.TW 或 NVDA"
+                    placeholder="例：2330（台股自動補 .TW）或 NVDA"
                     required
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-slate-100"
                   />
