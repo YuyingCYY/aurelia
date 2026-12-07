@@ -19,7 +19,8 @@ flowchart LR
 1. **零 CORS 與原生 Cookie 安全**：
    - 前端與後端透過 Caddy 掛載於同一主網域（如 `https://aurelia.yourdomain.com`），瀏覽器請求 `/api/v1/*` 屬同源請求，完全無須放寬 CORS。
    - Go 後端直接簽發 `HttpOnly; Secure; SameSite=Strict` Refresh Token Cookie，前端 JavaScript 無法存取 Refresh Token，有效防禦 XSS。
-2. **Access Token 自動靜默續期 (Silent Refresh)**：
+2. **Access Token 自動靜默續期 (Silent Refresh) 與全域 Auth Guard**：
+   - 前端透過 `AuthProvider` 驗證登入狀態：未登入造訪受保護頁面時自動導向 `/login`（`/login` 與 `/register` 採專注全螢幕版型、隱藏側邊欄），已登入則於側邊欄底部與手機頂部顯示目前使用者資訊與登出按鈕。
    - 前端 API Client 封裝攔截器：當任一 API 回傳 `401 Unauthorized`（Access Token 過期）時，透過 **Single-Flight Promise Lock** 僅發起一次 `POST /api/v1/auth/refresh`，成功後自動重試原先失敗的所有併發請求；若 Refresh 亦失敗，則導向 `/login`。
 3. **OpenAPI 契約優先 (Contract-First Type Safety)**：
    - 後端維護 `openapi.yaml`，前端透過 npm script (`openapi-typescript`) 自動產出 `src/lib/api/schema.d.ts`。
@@ -76,8 +77,9 @@ frontend/
 ## 3. UI / UX 設計系統與跨裝置動線
 
 ### 3.1 視覺風格與金融介面規範
-- **風格定位**：現代極簡金融風（Modern Fintech Minimal），採用 **Tailwind CSS v4 + shadcn/ui**，支援深色/淺色切換（**預設深色模式**，降低夜間看盤與對帳視覺疲勞）。
-- **數字排版規範**：所有金額、股價、百分比一律套用 CSS `font-variant-numeric: tabular-nums`（等寬數字），確保表格與金額變動時不跳動。
+- **風格定位**：現代極簡金融風（Modern Fintech Minimal），採用 **Tailwind CSS v4**，預設深色模式並於全域啟用 `color-scheme: dark` 與客製化深色 `<select>` 下拉選單樣式，避免原生白色下拉選單破壞視覺一致性。
+- **字體與數字排版規範**：英文字體與數字採用圓潤無襯線字體 **Nunito / `SF Pro Rounded` / `ui-rounded`** 搭配 `Noto Sans TC`，所有金額、股價、百分比一律套用 CSS `font-variant-numeric: tabular-nums`（等寬數字），兼顧圓潤視覺與報表對齊。
+- **表單易用性規範**：所有數字輸入欄位（如扣款日、貸款期數、手續費、證交稅、年薪換算月數）皆須附帶明確 `<label>` 與單位提示；收支頁將「固定收入設定（自動化基準）」與「當月彈性實領微調（選填）」拆分為獨立區塊降低認知負擔。
 - **台/美股漲跌配色切換（CSS Variables 驅動）**：
   - `tw_red_up`（預設，台灣習慣）：漲/正報酬 = 紅 (`#ef4444`)、跌/負報酬 = 綠 (`#22c55e`)。
   - `us_green_up`（美股習慣）：漲/正報酬 = 綠 (`#22c55e`)、跌/負報酬 = 紅 (`#ef4444`)。

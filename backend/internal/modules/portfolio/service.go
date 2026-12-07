@@ -373,10 +373,23 @@ func (s *Service) GetHoldingDetail(ctx context.Context, userID uuid.UUID, symbol
 	symbol = strings.ToUpper(strings.TrimSpace(symbol))
 	sec, err := s.q.GetStockSecurity(ctx, symbol)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
+		if errors.Is(err, pgx.ErrNoRows) && !strings.Contains(symbol, ".") {
+			for _, suffix := range []string{".TW", ".TWO"} {
+				candidate := symbol + suffix
+				if found, fErr := s.q.GetStockSecurity(ctx, candidate); fErr == nil {
+					sec = found
+					symbol = candidate
+					err = nil
+					break
+				}
+			}
 		}
-		return nil, fmt.Errorf("get security: %w", err)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrNotFound
+			}
+			return nil, fmt.Errorf("get security: %w", err)
+		}
 	}
 
 	rows, err := s.q.ListStockTransactionsByUserAndSymbol(ctx, sqlc.ListStockTransactionsByUserAndSymbolParams{
