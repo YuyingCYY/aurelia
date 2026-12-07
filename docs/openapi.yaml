@@ -684,6 +684,27 @@ paths:
       responses:
         "200":
           description: SSE stream evaluating stock portfolio concentration and return profile
+  /ai/receipt-parse:
+    post:
+      operationId: parseReceiptImage
+      tags: [AI]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Receipt or invoice photo (JPEG/PNG/WebP, max 5MB, processed strictly in memory)
+      responses:
+        "200":
+          description: Structured receipt extraction for Quick-Add form confirmation
+        "400":
+          description: Invalid MIME type, file exceeds 5MB limit, or Gemini BYOK API key not configured
   /settings/ai:
     get:
       operationId: getAISettings

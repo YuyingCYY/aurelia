@@ -1,6 +1,37 @@
+import { ApiClientError, type ApiEnvelope } from "./api-client";
 import { authFetch, getAccessToken } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
+
+export const MAX_RECEIPT_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_RECEIPT_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export interface ReceiptParseResult {
+  is_receipt: boolean;
+  confidence: "HIGH" | "MEDIUM" | "LOW";
+  merchant: string;
+  amount: string;
+  currency: string;
+  tx_date: string;
+  suggested_category: string;
+  suggested_category_id?: string;
+  note: string;
+  items: string[];
+  warning?: string;
+}
+
+export function validateReceiptFile(file: Pick<File, "size" | "type">): string | null {
+  if (file.size <= 0) {
+    return "上傳的收據檔案為空。";
+  }
+  if (file.size > MAX_RECEIPT_IMAGE_BYTES) {
+    return "檔案大小超過 5MB 上限，請壓縮後再上傳。";
+  }
+  if (!ALLOWED_RECEIPT_MIMES.includes(file.type as (typeof ALLOWED_RECEIPT_MIMES)[number])) {
+    return "僅支援 JPEG、PNG 或 WebP 格式的收據照片。";
+  }
+  return null;
+}
 
 export interface ConversationItem {
   id: string;
@@ -160,5 +191,28 @@ export const aiChatApi = {
       return;
     }
     await consumeAISSEStream(res.body.getReader(), callbacks);
+  },
+  parseReceipt: async (file: File): Promise<ReceiptParseResult> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const token = getAccessToken();
+    const res = await fetch(`${API_BASE}/ai/receipt-parse`, {
+      method: "POST",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    });
+
+    const payload = (await res.json()) as ApiEnvelope<ReceiptParseResult>;
+    if (!res.ok || !payload.success || !payload.data) {
+      throw new ApiClientError(
+        res.status,
+        payload.error?.code ?? "RECEIPT_OCR_ERROR",
+        payload.error?.message ?? `收據辨識失敗 (${res.status})`,
+        payload.error?.details ?? [],
+      );
+    }
+    return payload.data;
   },
 };
