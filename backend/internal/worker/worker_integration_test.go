@@ -124,10 +124,16 @@ func TestWorkerIntegration_FallbackHolidayLockAndFX(t *testing.T) {
 		t.Fatalf("first sync failed: res=%+v err=%v", res, err)
 	}
 
-	// 2. Second sync on SAME trade_date -> MUST detect holiday and return SKIPPED_HOLIDAY!
+	// 2. Second scheduled sync on SAME trade_date -> MUST detect holiday and return SKIPPED_HOLIDAY!
 	res2, err := runner.SyncMarketPrices(ctx, "US")
 	if err != nil || res2.Status != "SKIPPED_HOLIDAY" || res2.ProcessedCount != 0 {
 		t.Fatalf("expected SKIPPED_HOLIDAY on duplicate trade_date, got res=%+v err=%v", res2, err)
+	}
+
+	// 2b. Manual force-refresh on SAME trade_date -> MUST upsert and return SUCCESS!
+	resManual, err := runner.SyncMarketPricesWithOptions(ctx, "US", true)
+	if err != nil || resManual.Status != "SUCCESS" || resManual.ProcessedCount < 1 {
+		t.Fatalf("expected manual forceRefresh SUCCESS on same trade_date, got res=%+v err=%v", resManual, err)
 	}
 
 	// 3. Distributed Lock: holding lock blocks concurrent execution with ErrLockBusy

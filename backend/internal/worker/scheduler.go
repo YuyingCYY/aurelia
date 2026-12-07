@@ -169,9 +169,9 @@ func RegisterSystemRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc, runner *M
 		)
 		switch c.Param("name") {
 		case "sync_tw_stock_prices":
-			res, err = runner.SyncMarketPrices(c.Request.Context(), "TW")
+			res, err = runner.SyncMarketPricesWithOptions(c.Request.Context(), "TW", true)
 		case "sync_us_stock_prices":
-			res, err = runner.SyncMarketPrices(c.Request.Context(), "US")
+			res, err = runner.SyncMarketPricesWithOptions(c.Request.Context(), "US", true)
 		case "sync_fx_rates":
 			res, err = runner.SyncFXRates(c.Request.Context())
 		case "generate_recurring_tx":
