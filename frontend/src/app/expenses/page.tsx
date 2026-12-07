@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Plus, Trash2, X } from "lucide-react";
+import { BarChart3, Camera, Loader2, Plus, Trash2, X } from "lucide-react";
 import { TagPicker } from "@/components/ledger/tag-picker";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { aiChatApi, validateReceiptFile } from "@/lib/ai-chat";
 import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
 import {
@@ -53,6 +54,8 @@ export default function ExpensesPage() {
   const [note, setNote] = useState("");
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [ocrNotice, setOcrNotice] = useState<{ tone: "ok" | "warn" | "key"; message: string } | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
 
   const txQuery = useQuery({
     queryKey: ["transactions", yearMonth, filterType, filterCategoryId, filterTagId, keyword],
@@ -96,11 +99,76 @@ export default function ExpensesPage() {
       setNote("");
       setSelectedTagIds([]);
       setFormError(null);
+      setOcrNotice(null);
       void qc.invalidateQueries({ queryKey: ["transactions"] });
       void qc.invalidateQueries({ queryKey: ["accounts"] });
     },
     onError: (err) => setFormError(err instanceof ApiClientError ? err.message : "新增交易失敗"),
   });
+
+  const parseReceiptMut = useMutation({
+    mutationFn: aiChatApi.parseReceipt,
+    onSuccess: (res) => {
+      setFormError(null);
+      if (!res.is_receipt) {
+        setOcrNotice({
+          tone: "warn",
+          message: res.warning || "圖片似乎不是收據或畫面過於模糊，請重新拍攝或手動輸入。",
+        });
+        return;
+      }
+
+      setTxType("EXPENSE");
+      if (res.amount) setAmount(res.amount);
+      if (res.currency) setCurrency(res.currency);
+      if (res.tx_date) setTxDate(res.tx_date);
+      if (res.note) setNote(res.note);
+
+      if (res.suggested_category_id) {
+        setCategoryId(res.suggested_category_id);
+      } else if (res.suggested_category && categoriesQuery.data) {
+        const needle = res.suggested_category.toLowerCase();
+        const matched = categoriesQuery.data.find(
+          (c) => c.type === "EXPENSE" && (c.name.toLowerCase() === needle || c.name.toLowerCase().includes(needle)),
+        );
+        if (matched) setCategoryId(matched.id);
+      }
+
+      if (res.warning) {
+        setOcrNotice({ tone: "warn", message: res.warning });
+      } else {
+        const merchantHint = res.merchant ? `（${res.merchant}）` : "";
+        setOcrNotice({
+          tone: "ok",
+          message: `已自動帶入收據欄位${merchantHint}，請核對後點選「儲存交易」。`,
+        });
+      }
+    },
+    onError: (err) => {
+      if (err instanceof ApiClientError && err.code === "AI_KEY_NOT_CONFIGURED") {
+        setOcrNotice({ tone: "key", message: err.message });
+        return;
+      }
+      setOcrNotice({
+        tone: "warn",
+        message: err instanceof ApiClientError ? err.message : "收據辨識失敗，請稍後再試。",
+      });
+    },
+  });
+
+  const handleReceiptFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const validationErr = validateReceiptFile(file);
+    if (validationErr) {
+      setOcrNotice({ tone: "warn", message: validationErr });
+      return;
+    }
+    setOcrNotice(null);
+    parseReceiptMut.mutate(file);
+  };
 
   const deleteTxMut = useMutation({
     mutationFn: transactionsApi.delete,
@@ -349,6 +417,65 @@ export default function ExpensesPage() {
                 </button>
               ))}
             </div>
+
+            {/* AI Multimodal Receipt OCR Upload */}
+            {txType !== "TRANSFER" && (
+              <div className="mt-3">
+                <input
+                  ref={receiptInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={handleReceiptFileChange}
+                  className="hidden"
+                  aria-label="上傳收據或發票照片"
+                />
+                <button
+                  type="button"
+                  disabled={parseReceiptMut.isPending}
+                  onClick={() => receiptInputRef.current?.click()}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/20 disabled:opacity-60"
+                >
+                  {parseReceiptMut.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      AI 正在辨識收據內容...
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="h-4 w-4" />
+                      📷 拍收據自動填寫（JPEG / PNG / WebP，上限 5MB）
+                    </>
+                  )}
+                </button>
+                <p className="mt-1 text-center text-[11px] text-slate-500">
+                  照片僅於記憶體中即時辨識，不會寫入磁碟或留存於伺服器。
+                </p>
+              </div>
+            )}
+
+            {ocrNotice && (
+              <div
+                role="status"
+                className={cn(
+                  "mt-3 rounded-lg border px-3 py-2 text-xs",
+                  ocrNotice.tone === "ok" && "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+                  ocrNotice.tone === "warn" && "border-amber-500/40 bg-amber-500/10 text-amber-200",
+                  ocrNotice.tone === "key" && "border-rose-500/40 bg-rose-500/10 text-rose-200",
+                )}
+              >
+                <p>{ocrNotice.message}</p>
+                {ocrNotice.tone === "key" && (
+                  <Link
+                    href="/settings/ai"
+                    onClick={() => setModalOpen(false)}
+                    className="mt-1 inline-block font-semibold text-amber-300 underline hover:text-amber-200"
+                  >
+                    前往「設定 → AI 助理」綁定 Gemini API Key →
+                  </Link>
+                )}
+              </div>
+            )}
 
             {formError && (
               <div role="alert" className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">

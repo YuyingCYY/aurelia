@@ -741,6 +741,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/receipt-parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["parseReceiptImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/ai": {
         parameters: {
             query?: never;
@@ -2314,6 +2330,41 @@ export interface operations {
         responses: {
             /** @description SSE stream evaluating stock portfolio concentration and return profile */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    parseReceiptImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Receipt or invoice photo (JPEG/PNG/WebP, max 5MB, processed strictly in memory)
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Structured receipt extraction for Quick-Add form confirmation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid MIME type, file exceeds 5MB limit, or Gemini BYOK API key not configured */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
