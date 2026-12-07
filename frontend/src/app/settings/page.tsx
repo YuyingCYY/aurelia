@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Sparkles } from "lucide-react";
+import { FileSpreadsheet, ShieldCheck, Sparkles } from "lucide-react";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { ApiClientError } from "@/lib/api-client";
 import {
@@ -179,6 +179,13 @@ export default function SettingsPage() {
           <p className="text-sm text-slate-400">管理您的多幣別帳戶、收支類別、標籤與帳號安全。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/settings/data"
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            資料匯出與匯入
+          </Link>
           <Link
             href="/settings/ai"
             className="inline-flex items-center gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20"

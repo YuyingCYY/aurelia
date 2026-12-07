@@ -675,6 +675,41 @@ paths:
       responses:
         "200":
           description: Gemini API connectivity verified
+  /export/transactions.csv:
+    get:
+      operationId: exportTransactionsCSV
+      tags: [Transfer]
+      parameters:
+        - name: start_date
+          in: query
+          schema: { type: string, format: date }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Streaming UTF-8 BOM CSV export of user transactions with formula-injection protection
+  /export/stocks.csv:
+    get:
+      operationId: exportStocksCSV
+      tags: [Transfer]
+      responses:
+        "200":
+          description: Streaming UTF-8 BOM CSV export of user stock transactions
+  /import/transactions/preview:
+    post:
+      operationId: previewTransactionsCSV
+      tags: [Transfer]
+      responses:
+        "200":
+          description: Dry-run CSV validation, column mapping, and duplicate fingerprint preview
+  /import/transactions/commit:
+    post:
+      operationId: commitTransactionsCSV
+      tags: [Transfer]
+      responses:
+        "200":
+          description: Atomic single-transaction batch import of valid non-duplicate CSV rows
   /system/jobs:
     get:
       operationId: listSystemJobRuns

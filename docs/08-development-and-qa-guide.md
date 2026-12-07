@@ -274,12 +274,12 @@ flowchart LR
 > [!NOTE]
 > Phase 4 收斂 [02-functional-specifications.md](./02-functional-specifications.md) 第 6 節中屬於「進階加值」的功能；待 `v1.0.0` 核心系統穩定上線後依需求逐一推進。
 
-#### PR 4.1 — 資料匯出與帳單匯入 (CSV / Excel Export & Import)
+#### PR 4.1 — 資料匯出與帳單匯入 (CSV / Excel Export & Import) ✅
 - **建議分支**：`feat/data-export-import-csv`
 - **實作項目**：
-  - [ ] 後端：交易紀錄與股票交易一鍵匯出為 CSV / Excel（串流寫出避免 1GB RAM 主機 OOM，並防範 CSV Formula Injection）
-  - [ ] 後端：CSV 對帳單匯入（支援欄位對應、匯入前預覽、交易去重指紋檢查、單一批次 DB Transaction 失敗全數回滾、`source = 'IMPORT'`）
-  - [ ] 前端：「設定 → 資料匯出與匯入」頁面（精靈式欄位對應與預覽確認表）
+  - [x] 後端：交易紀錄與股票交易一鍵匯出為 CSV / Excel（串流寫出避免 1GB RAM 主機 OOM，並防範 CSV Formula Injection）
+  - [x] 後端：CSV 對帳單匯入（支援欄位對應、匯入前預覽、交易去重指紋檢查、單一批次 DB Transaction 失敗全數回滾、`source = 'IMPORT'`）
+  - [x] 前端：「設定 → 資料匯出與匯入」頁面（精靈式欄位對應與預覽確認表）
 - **必過驗證**：大筆數匯出記憶體邊界、CSV 惡意公式跳脫（`=`, `+`, `-`, `@`）、重複匯入去重與部分格式錯誤回滾測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
