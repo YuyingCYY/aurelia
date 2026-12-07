@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { ApiClientError } from "@/lib/api-client";
 import { login, loginSchema, loginWith2FA, totpCodeSchema } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { setAuthenticatedUser, refreshUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
@@ -30,7 +32,12 @@ export default function LoginPage() {
       if (res.requires_2fa && res.challenge_token) {
         setChallengeToken(res.challenge_token);
       } else {
-        router.push("/");
+        if (res.user) {
+          setAuthenticatedUser(res.user);
+        } else {
+          await refreshUser();
+        }
+        router.replace("/");
       }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "登入失敗，請稍後再試");
@@ -52,8 +59,13 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await loginWith2FA(challengeToken, parsed.data.code);
-      router.push("/");
+      const res = await loginWith2FA(challengeToken, parsed.data.code);
+      if (res.user) {
+        setAuthenticatedUser(res.user);
+      } else {
+        await refreshUser();
+      }
+      router.replace("/");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "2FA 驗證失敗");
     } finally {

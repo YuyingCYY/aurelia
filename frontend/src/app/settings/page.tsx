@@ -24,6 +24,22 @@ const accountTypeLabels: Record<AccountType, string> = {
   LOAN: "貸款帳戶",
 };
 
+const jobNameLabels: Record<string, string> = {
+  sync_tw_stock_prices: "台股收盤價同步",
+  sync_us_stock_prices: "美股收盤價同步",
+  sync_fx_rates: "每日匯率同步",
+  generate_recurring_tx: "固定開銷自動扣款",
+  generate_monthly_incomes: "每月固定薪資入帳",
+  snapshot_daily_net_worth: "每日總淨資產快照",
+};
+
+const jobStatusConfig: Record<string, { label: string; className: string }> = {
+  SUCCESS: { label: "執行成功", className: "bg-emerald-500/15 text-emerald-300" },
+  SKIPPED_HOLIDAY: { label: "休市略過", className: "bg-sky-500/15 text-sky-300" },
+  RUNNING: { label: "執行中", className: "bg-amber-500/15 text-amber-300" },
+  FAILED: { label: "執行失敗", className: "bg-rose-500/15 text-rose-300" },
+};
+
 export default function SettingsPage() {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -379,20 +395,28 @@ export default function SettingsPage() {
 
         {jobsQuery.data?.length ? (
           <ul className="divide-y divide-slate-800 text-xs">
-            {jobsQuery.data.slice(0, 8).map((run) => (
-              <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-slate-200">{run.job_name}</span>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-amber-300">
-                    {run.status}
+            {jobsQuery.data.slice(0, 8).map((run) => {
+              const statusInfo = jobStatusConfig[run.status] ?? {
+                label: run.status,
+                className: "bg-slate-800 text-slate-300",
+              };
+              return (
+                <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-slate-100">
+                      {jobNameLabels[run.job_name] ?? run.job_name}
+                    </span>
+                    <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${statusInfo.className}`}>
+                      {statusInfo.label}
+                    </span>
+                    <span className="text-slate-400">處理 {run.processed_count} 筆</span>
+                  </div>
+                  <span className="font-mono text-slate-500">
+                    {new Date(run.started_at).toLocaleString("zh-TW")}
                   </span>
-                  <span className="text-slate-400">({run.processed_count} 筆)</span>
-                </div>
-                <span className="font-mono text-slate-500">
-                  {new Date(run.started_at).toLocaleString("zh-TW")}
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="text-xs text-slate-400">尚無排程執行紀錄。</p>

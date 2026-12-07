@@ -66,7 +66,7 @@ flowchart LR
    - 官方公開 JSON：`https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes`
 3. **美股 (US)**：
    - **Finnhub Free Tier**（需免費 API Key，每分鐘 60 次請求，穩定且官方授權）或 **Yahoo Finance v8 API**（支援批次查詢與歷史 OHLCV）。
-   - 休市日處理：若回傳之 `trade_date` 等於資料庫中已存在之最新日期（代表當天為國定假日休市），則略過寫入並標記任務為 `SKIPPED_HOLIDAY`。
+   - 休市日處理（僅限背景自動排程）：若排程自動執行時回傳之 `trade_date` 等於資料庫中已存在之最新日期（代表當天為國定假日休市），則略過寫入並標記任務為 `SKIPPED_HOLIDAY`。若為使用者於設定頁手動點擊同步按鈕（`forceRefresh = true`），則一律強制 Upsert 最新報價並回傳 `SUCCESS`。
 
 ---
 
@@ -105,5 +105,5 @@ flowchart LR
 ## 5. 錯誤處理與監控 (Resilience & Observability)
 
 - **指數退避重試 (Exponential Backoff)**：外部股市 API 逾時或回傳 `429/5xx` 時，自動重試 3 次（間隔 1m → 5m → 15m）。
-- **排程執行紀錄表 (`job_runs`)**：記錄每次排程的開始/結束時間、成功筆數、失敗代號與錯誤訊息，供管理員於系統設定頁檢視「最近一次股價同步狀態」。
+- **排程執行紀錄表 (`job_runs`)**：記錄每次排程的開始/結束時間、成功筆數、失敗代號與錯誤訊息，並於系統設定頁以使用者友善的中文任務名稱與語意狀態徽章（執行成功／休市略過／執行中／執行失敗）呈現。
 - **資料過期提示 (Stale Data Indicator)**：若某檔股票超過 3 個交易日未更新成功，前端持倉列表會顯示黃色警示徽章（如「報價更新於 3 天前」），確保使用者不會誤判損益。

@@ -62,8 +62,15 @@ func NewMarketSyncRunner(
 }
 
 // SyncMarketPrices fetches daily closing quotes for active symbols in the given market (TW or US).
-// Handles Redis distributed locking, holiday detection (SKIPPED_HOLIDAY), DB upsert, Redis caching, and job_runs auditing.
+// Used by scheduled cron runs: skips unchanged trade dates and records SKIPPED_HOLIDAY.
 func (r *MarketSyncRunner) SyncMarketPrices(ctx context.Context, market string) (*SyncResult, error) {
+	return r.SyncMarketPricesWithOptions(ctx, market, false)
+}
+
+// SyncMarketPricesWithOptions fetches quotes for active symbols in the given market (TW or US).
+// When forceRefresh is true (manual trigger), quotes are always upserted even if trade_date matches
+// the latest stored date so intraday/manual refreshes always pull the latest price.
+func (r *MarketSyncRunner) SyncMarketPricesWithOptions(ctx context.Context, market string, forceRefresh bool) (*SyncResult, error) {
 	market = strings.ToUpper(strings.TrimSpace(market))
 	jobName := "sync_tw_stock_prices"
 	provider := r.twProvider
@@ -122,10 +129,12 @@ func (r *MarketSyncRunner) SyncMarketPrices(ctx context.Context, market string) 
 
 	written := 0
 	for _, q := range quotes {
-		if existingDate, hasExisting := latestDates[q.Symbol]; hasExisting {
-			if !q.TradeDate.After(existingDate) {
-				// Quote date is not newer than what we already have -> market holiday
-				continue
+		if !forceRefresh {
+			if existingDate, hasExisting := latestDates[q.Symbol]; hasExisting {
+				if !q.TradeDate.After(existingDate) {
+					// Scheduled run: quote date is not newer than what we already have -> market holiday
+					continue
+				}
 			}
 		}
 

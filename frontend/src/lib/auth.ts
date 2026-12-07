@@ -127,6 +127,10 @@ export async function register(email: string, password: string, displayName: str
   return res;
 }
 
+export async function fetchCurrentUser(): Promise<UserProfile> {
+  return authFetch<UserProfile>("/auth/me");
+}
+
 export async function logout(): Promise<void> {
   await apiFetch("/auth/logout", { method: "POST" });
   setAccessToken(null);

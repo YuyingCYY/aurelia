@@ -112,9 +112,10 @@ export default function StockDetailPage() {
                     type="button"
                     onClick={() => deleteMut.mutate(tx.id)}
                     aria-label="刪除交易"
-                    className="text-slate-500 hover:text-rose-400"
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-500/20"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5" />
+                    刪除
                   </button>
                 </td>
               </tr>
