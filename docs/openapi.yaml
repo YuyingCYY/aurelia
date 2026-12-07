@@ -549,6 +549,42 @@ paths:
       responses:
         "200":
           description: Daily net worth snapshot upserted for current user
+  /goals:
+    get:
+      operationId: listFinancialGoals
+      tags: [Wealth]
+      responses:
+        "200":
+          description: User financial goals with 3-month savings projection and emergency fund recommendation
+    post:
+      operationId: createFinancialGoal
+      tags: [Wealth]
+      responses:
+        "201":
+          description: Financial goal created
+  /goals/{id}:
+    put:
+      operationId: updateFinancialGoal
+      tags: [Wealth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Financial goal updated
+    delete:
+      operationId: deleteFinancialGoal
+      tags: [Wealth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Financial goal deleted
   /budgets:
     get:
       operationId: listBudgets

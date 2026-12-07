@@ -71,6 +71,20 @@ type Category struct {
 	SortOrder int32         `json:"sort_order"`
 }
 
+type FinancialGoal struct {
+	ID              uuid.UUID          `json:"id"`
+	UserID          uuid.UUID          `json:"user_id"`
+	Name            string             `json:"name"`
+	Category        string             `json:"category"`
+	TargetAmount    decimal.Decimal    `json:"target_amount"`
+	CurrentAmount   decimal.Decimal    `json:"current_amount"`
+	LinkedAccountID uuid.NullUUID      `json:"linked_account_id"`
+	Currency        string             `json:"currency"`
+	TargetDate      pgtype.Date        `json:"target_date"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
 type FxRate struct {
 	BaseCurrency  string          `json:"base_currency"`
 	QuoteCurrency string          `json:"quote_currency"`

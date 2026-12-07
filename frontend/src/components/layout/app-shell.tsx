@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, EyeOff, LayoutDashboard, LogOut, Receipt, Repeat, Settings, Sparkles, TrendingUp } from "lucide-react";
+import { Eye, EyeOff, LayoutDashboard, LogOut, Receipt, Repeat, Settings, Sparkles, Target, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { CopilotDrawer } from "@/components/ai/copilot-drawer";
 import { AuthProvider, useAuth } from "@/components/providers/auth-provider";
@@ -15,6 +15,7 @@ const navItems = [
   { href: "/expenses", label: "花費", icon: Receipt },
   { href: "/cashflow", label: "收支", icon: Repeat },
   { href: "/stocks", label: "股票", icon: TrendingUp },
+  { href: "/goals", label: "目標", icon: Target },
   { href: "/settings", label: "設定", icon: Settings },
 ] as const;
 

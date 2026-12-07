@@ -283,12 +283,12 @@ flowchart LR
 - **必過驗證**：大筆數匯出記憶體邊界、CSV 惡意公式跳脫（`=`, `+`, `-`, `@`）、重複匯入去重與部分格式錯誤回滾測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 4.2 — 現金流與財務目標追蹤 (Financial Goals / Emergency Fund)
+#### PR 4.2 — 現金流與財務目標追蹤 (Financial Goals / Emergency Fund) ✅
 - **建議分支**：`feat/financial-goals-tracker`
 - **實作項目**：
-  - [ ] 後端：新增 `financial_goals` Migration 與 CRUD API（目標名稱、目標金額、目前累積金額／綁定帳戶、目標日期），依近 3 個月平均月儲蓄自動推算「預估達標月份」
-  - [ ] 後端：擴充 AI `cashflow_and_debt_advisor` Skill，讓 AI 診斷時能一併評估財務目標達成進度
-  - [ ] 前端：財務目標進度卡片與專屬追蹤頁（達成率進度條、預估達標時間、與緊急預備金建議月數對照）
+  - [x] 後端：新增 `financial_goals` Migration 與 CRUD API（目標名稱、目標金額、目前累積金額／綁定帳戶、目標日期），依近 3 個月平均月儲蓄自動推算「預估達標月份」
+  - [x] 後端：擴充 AI `cashflow_and_debt_advisor` Skill，讓 AI 診斷時能一併評估財務目標達成進度
+  - [x] 前端：財務目標進度卡片與專屬追蹤頁（達成率進度條、預估達標時間、與緊急預備金建議月數對照）
 - **必過驗證**：月儲蓄 ≤ 0 時不除以零且回傳「無法預估達標」、目標已達成（≥ 100%）顯示狀態測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
