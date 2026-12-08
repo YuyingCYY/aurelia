@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bell, CheckCircle2, Loader2, Send, ShieldCheck, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import {
   notificationsApi,
@@ -182,15 +183,16 @@ export default function NotificationSettingsPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs text-slate-400">渠道類型</label>
-            <select
+            <Select
               value={channelType}
-              onChange={(e) => setChannelType(e.target.value as NotificationChannelType)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="DISCORD_WEBHOOK">Discord Webhook</option>
-              <option value="TELEGRAM_BOT">Telegram Bot</option>
-              <option value="EMAIL">Email (SMTP)</option>
-            </select>
+              onChange={(v) => setChannelType(v as NotificationChannelType)}
+              ariaLabel="渠道類型"
+              options={[
+                { value: "DISCORD_WEBHOOK", label: "Discord Webhook" },
+                { value: "TELEGRAM_BOT", label: "Telegram Bot" },
+                { value: "EMAIL", label: "Email (SMTP)" },
+              ]}
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">渠道名稱</label>

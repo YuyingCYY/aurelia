@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ShieldCheck, Sparkles, Target, Trash2 } from "lucide-react";
 import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
 import { upsertGoalSchema, wealthApi, type GoalCategory } from "@/lib/wealth";
@@ -170,18 +171,12 @@ export default function GoalsPage() {
             <label htmlFor="goal-category" className="block text-xs font-medium text-slate-300">
               目標類型
             </label>
-            <select
-              id="goal-category"
+            <Select
               value={category}
-              onChange={(e) => setCategory(e.target.value as GoalCategory)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-            >
-              {Object.entries(categoryLabels).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setCategory(v as GoalCategory)}
+              ariaLabel="目標類型"
+              options={Object.entries(categoryLabels).map(([k, label]) => ({ value: k, label }))}
+            />
           </div>
           <div className="space-y-1">
             <label htmlFor="goal-target" className="block text-xs font-medium text-slate-300">
@@ -204,19 +199,18 @@ export default function GoalsPage() {
             <label htmlFor="goal-account" className="block text-xs font-medium text-slate-300">
               綁定帳戶（選填，自動連動餘額）
             </label>
-            <select
-              id="goal-account"
+            <Select
               value={linkedAccountId}
-              onChange={(e) => setLinkedAccountId(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="">手動填寫累積金額</option>
-              {accountsQuery.data?.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({acc.currency})
-                </option>
-              ))}
-            </select>
+              onChange={setLinkedAccountId}
+              ariaLabel="綁定帳戶"
+              options={[
+                { value: "", label: "手動填寫累積金額" },
+                ...(accountsQuery.data?.map((acc) => ({
+                  value: acc.id,
+                  label: `${acc.name} (${acc.currency})`,
+                })) ?? []),
+              ]}
+            />
           </div>
           <div className="space-y-1">
             <label htmlFor="goal-current" className="block text-xs font-medium text-slate-300">

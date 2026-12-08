@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, FileSpreadsheet, ShieldCheck, Sparkles } from "lucide-react";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import {
   createAccountSchema,
@@ -227,17 +228,12 @@ export default function SettingsPage() {
             placeholder="帳戶名稱（例：玉山活存）"
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 sm:col-span-2"
           />
-          <select
+          <Select
             value={accType}
-            onChange={(e) => setAccType(e.target.value as AccountType)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-          >
-            {Object.entries(accountTypeLabels).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setAccType(v as AccountType)}
+            ariaLabel="帳戶類型"
+            options={Object.entries(accountTypeLabels).map(([k, label]) => ({ value: k, label }))}
+          />
           <input
             type="text"
             value={accBalance}
@@ -300,14 +296,16 @@ export default function SettingsPage() {
             placeholder="新增類別名稱"
             className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
           />
-          <select
+          <Select
             value={catType}
-            onChange={(e) => setCatType(e.target.value as CategoryType)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-          >
-            <option value="EXPENSE">支出</option>
-            <option value="INCOME">收入</option>
-          </select>
+            onChange={(v) => setCatType(v as CategoryType)}
+            ariaLabel="類別類型"
+            className="min-w-[110px]"
+            options={[
+              { value: "EXPENSE", label: "支出" },
+              { value: "INCOME", label: "收入" },
+            ]}
+          />
           <button
             type="submit"
             className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"

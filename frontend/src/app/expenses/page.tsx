@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Camera, Loader2, Plus, Trash2, X } from "lucide-react";
 import { TagPicker } from "@/components/ledger/tag-picker";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { aiChatApi, validateReceiptFile } from "@/lib/ai-chat";
 import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
@@ -269,43 +270,35 @@ export default function ExpensesPage() {
           aria-label="選擇月份"
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
         />
-        <select
+        <Select
           value={filterType}
-          onChange={(e) => setFilterType(e.target.value as TxType | "")}
-          aria-label="篩選類型"
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-        >
-          <option value="">全部類型</option>
-          <option value="EXPENSE">支出</option>
-          <option value="INCOME">收入</option>
-          <option value="TRANSFER">轉帳</option>
-        </select>
-        <select
+          onChange={(v) => setFilterType(v as TxType | "")}
+          ariaLabel="篩選類型"
+          options={[
+            { value: "", label: "全部類型" },
+            { value: "EXPENSE", label: "支出" },
+            { value: "INCOME", label: "收入" },
+            { value: "TRANSFER", label: "轉帳" },
+          ]}
+        />
+        <Select
           value={filterCategoryId}
-          onChange={(e) => setFilterCategoryId(e.target.value)}
-          aria-label="篩選類別"
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-        >
-          <option value="">全部類別</option>
-          {categoriesQuery.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
+          onChange={setFilterCategoryId}
+          ariaLabel="篩選類別"
+          options={[
+            { value: "", label: "全部類別" },
+            ...(categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name })) ?? []),
+          ]}
+        />
+        <Select
           value={filterTagId}
-          onChange={(e) => setFilterTagId(e.target.value)}
-          aria-label="篩選標籤"
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-        >
-          <option value="">全部標籤</option>
-          {tagsQuery.data?.map((t) => (
-            <option key={t.id} value={t.id}>
-              #{t.name}
-            </option>
-          ))}
-        </select>
+          onChange={setFilterTagId}
+          ariaLabel="篩選標籤"
+          options={[
+            { value: "", label: "全部標籤" },
+            ...(tagsQuery.data?.map((t) => ({ value: t.id, label: `#${t.name}` })) ?? []),
+          ]}
+        />
         <input
           type="search"
           value={keyword}
@@ -510,46 +503,37 @@ export default function ExpensesPage() {
                   required
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
                 />
-                <select
+                <Select
                   value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  <option value="">{txType === "TRANSFER" ? "選擇轉出帳戶*" : "選擇帳戶"}</option>
-                  {accountsQuery.data?.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAccountId}
+                  ariaLabel={txType === "TRANSFER" ? "轉出帳戶" : "帳戶"}
+                  options={[
+                    { value: "", label: txType === "TRANSFER" ? "選擇轉出帳戶*" : "選擇帳戶" },
+                    ...(accountsQuery.data?.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })) ?? []),
+                  ]}
+                />
               </div>
 
               {txType === "TRANSFER" ? (
-                <select
+                <Select
                   value={toAccountId}
-                  onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  <option value="">選擇轉入帳戶*</option>
-                  {accountsQuery.data?.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setToAccountId}
+                  ariaLabel="轉入帳戶"
+                  options={[
+                    { value: "", label: "選擇轉入帳戶*" },
+                    ...(accountsQuery.data?.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })) ?? []),
+                  ]}
+                />
               ) : (
-                <select
+                <Select
                   value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  <option value="">選擇類別</option>
-                  {filteredCategoriesForForm.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategoryId}
+                  ariaLabel="類別"
+                  options={[
+                    { value: "", label: "選擇類別" },
+                    ...filteredCategoriesForForm.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                />
               )}
 
               <input

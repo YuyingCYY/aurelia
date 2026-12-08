@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import {
   cashflowApi,
@@ -418,15 +419,15 @@ export default function CashflowPage() {
               <label htmlFor="prof-paytype" className="block text-xs font-medium text-slate-300">
                 計薪方式
               </label>
-              <select
-                id="prof-paytype"
+              <Select
                 value={payType}
-                onChange={(e) => setPayType(e.target.value as "MONTHLY" | "ANNUAL")}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-              >
-                <option value="MONTHLY">月薪制</option>
-                <option value="ANNUAL">年薪制</option>
-              </select>
+                onChange={(v) => setPayType(v as "MONTHLY" | "ANNUAL")}
+                ariaLabel="計薪方式"
+                options={[
+                  { value: "MONTHLY", label: "月薪制" },
+                  { value: "ANNUAL", label: "年薪制" },
+                ]}
+              />
             </div>
             <div className="space-y-1">
               <label htmlFor="prof-amount" className="block text-xs font-medium text-slate-300">

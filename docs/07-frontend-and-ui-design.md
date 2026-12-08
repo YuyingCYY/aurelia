@@ -77,7 +77,7 @@ frontend/
 ## 3. UI / UX 設計系統與跨裝置動線
 
 ### 3.1 視覺風格與金融介面規範
-- **風格定位**：現代極簡金融風（Modern Fintech Minimal），採用 **Tailwind CSS v4**，預設深色模式並於全域啟用 `color-scheme: dark` 與客製化深色 `<select>` 下拉選單樣式，避免原生白色下拉選單破壞視覺一致性。
+- **風格定位**：現代極簡金融風（Modern Fintech Minimal），採用 **Tailwind CSS v4**，預設深色模式並於全域啟用 `color-scheme: dark`，全站下拉選單統一採用自製深色圓角毛玻璃元件 `<Select />`（`components/ui/select.tsx`），提供平滑展開／收合轉場動畫、鍵盤方向鍵導覽與選中勾選高亮，取代原生 OS 下拉選單。
 - **字體與數字排版規範**：英文字體與數字採用圓潤無襯線字體 **Nunito / `SF Pro Rounded` / `ui-rounded`** 搭配 `Noto Sans TC`，所有金額、股價、百分比一律套用 CSS `font-variant-numeric: tabular-nums`（等寬數字），兼顧圓潤視覺與報表對齊。
 - **表單易用性規範**：所有數字輸入欄位（如扣款日、貸款期數、手續費、證交稅、年薪換算月數）皆須附帶明確 `<label>` 與單位提示；收支頁將「固定收入設定（自動化基準）」與「當月彈性實領微調（選填）」拆分為獨立區塊降低認知負擔。
 - **台/美股漲跌配色切換（CSS Variables 驅動）**：
