@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
 import { transferApi, type CSVColumnMapping, type CSVPreviewResult } from "@/lib/transfer";
@@ -218,19 +219,18 @@ export default function DataTransferPage() {
             <label htmlFor="import-account" className="block text-xs font-medium text-slate-300">
               步驟 2：匯入至指定帳戶（選填）
             </label>
-            <select
-              id="import-account"
+            <Select
               value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="">不指定帳戶</option>
-              {accountsQuery.data?.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({acc.currency})
-                </option>
-              ))}
-            </select>
+              onChange={setAccountId}
+              ariaLabel="匯入至指定帳戶"
+              options={[
+                { value: "", label: "不指定帳戶" },
+                ...(accountsQuery.data?.map((acc) => ({
+                  value: acc.id,
+                  label: `${acc.name} (${acc.currency})`,
+                })) ?? []),
+              ]}
+            />
           </div>
         </div>
 
@@ -252,18 +252,16 @@ export default function DataTransferPage() {
                 ).map(([field, label]) => (
                   <div key={field} className="space-y-1">
                     <label className="block text-[11px] text-slate-400">{label}</label>
-                    <select
+                    <Select
                       value={mapping[field]}
-                      onChange={(e) => handleMappingChange(field, e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
-                    >
-                      <option value="">（未使用）</option>
-                      {preview.headers.map((h) => (
-                        <option key={h} value={h}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => handleMappingChange(field, v)}
+                      ariaLabel={label}
+                      buttonClassName="py-1.5 text-xs bg-slate-900"
+                      options={[
+                        { value: "", label: "（未使用）" },
+                        ...preview.headers.map((h) => ({ value: h, label: h })),
+                      ]}
+                    />
                   </div>
                 ))}
               </div>

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Camera, Landmark, TrendingUp, Wallet, ShieldAlert } from "lucide-react";
 import { NetWorthChart } from "@/components/dashboard/net-worth-chart";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
 import { upsertBudgetSchema, wealthApi } from "@/lib/wealth";
@@ -248,18 +249,16 @@ export default function HomePage() {
         </div>
 
         <form onSubmit={handleSaveBudget} className="grid gap-2 sm:grid-cols-5">
-          <select
+          <Select
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 sm:col-span-2"
-          >
-            <option value="">每月總支出（全類別）</option>
-            {categoriesQuery.data?.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryId}
+            ariaLabel="預算類別"
+            className="sm:col-span-2"
+            options={[
+              { value: "", label: "每月總支出（全類別）" },
+              ...(categoriesQuery.data?.map((cat) => ({ value: cat.id, label: cat.name })) ?? []),
+            ]}
+          />
           <input
             type="text"
             value={budgetAmount}

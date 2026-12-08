@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import {
   createStockTxSchema,
@@ -308,14 +309,16 @@ export default function StocksPage() {
             placeholder="輸入代號（台股直接填 0050 會自動補 .TW，美股填 AAPL）"
             className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm uppercase text-slate-100"
           />
-          <select
+          <Select
             value={wlMarket}
-            onChange={(e) => setWlMarket(e.target.value as StockMarket)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-          >
-            <option value="TW">台股 (TW)</option>
-            <option value="US">美股 (US)</option>
-          </select>
+            onChange={(v) => setWlMarket(v as StockMarket)}
+            ariaLabel="關注市場"
+            className="min-w-[120px]"
+            options={[
+              { value: "TW", label: "台股 (TW)" },
+              { value: "US", label: "美股 (US)" },
+            ]}
+          />
           <button
             type="submit"
             className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
@@ -384,15 +387,15 @@ export default function StocksPage() {
                   <label htmlFor="stock-market" className="block text-xs font-medium text-slate-300">
                     市場
                   </label>
-                  <select
-                    id="stock-market"
+                  <Select
                     value={market}
-                    onChange={(e) => setMarket(e.target.value as StockMarket)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                  >
-                    <option value="TW">台股 (TW)</option>
-                    <option value="US">美股 (US)</option>
-                  </select>
+                    onChange={(v) => setMarket(v as StockMarket)}
+                    ariaLabel="市場"
+                    options={[
+                      { value: "TW", label: "台股 (TW)" },
+                      { value: "US", label: "美股 (US)" },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -414,17 +417,17 @@ export default function StocksPage() {
                   <label htmlFor="stock-action" className="block text-xs font-medium text-slate-300">
                     交易動作
                   </label>
-                  <select
-                    id="stock-action"
+                  <Select
                     value={action}
-                    onChange={(e) => setAction(e.target.value as StockAction)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                  >
-                    <option value="BUY">買進 (BUY)</option>
-                    <option value="SELL">賣出 (SELL)</option>
-                    <option value="DIVIDEND">現金股利 (DIVIDEND)</option>
-                    <option value="STOCK_DIVIDEND">股票股利 (STOCK_DIVIDEND)</option>
-                  </select>
+                    onChange={(v) => setAction(v as StockAction)}
+                    ariaLabel="交易動作"
+                    options={[
+                      { value: "BUY", label: "買進 (BUY)" },
+                      { value: "SELL", label: "賣出 (SELL)" },
+                      { value: "DIVIDEND", label: "現金股利 (DIVIDEND)" },
+                      { value: "STOCK_DIVIDEND", label: "股票股利 (STOCK_DIVIDEND)" },
+                    ]}
+                  />
                 </div>
               </div>
 

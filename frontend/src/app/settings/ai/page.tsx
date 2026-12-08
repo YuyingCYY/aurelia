@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Sparkles, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
 import { aiSettingsApi, updateAISettingsSchema } from "@/lib/ai-settings";
 
@@ -197,18 +198,16 @@ export default function AISettingsPage() {
           <label htmlFor="gemini-model" className="block text-sm font-medium text-slate-200">
             偏好模型
           </label>
-          <select
-            id="gemini-model"
+          <Select
             value={preferredModel}
-            onChange={(e) => setPreferredModel(e.target.value as "gemini-2.5-pro" | "gemini-2.5-flash")}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100"
-          >
-            {(data?.available_models ?? ["gemini-2.5-pro", "gemini-2.5-flash"]).map((m) => (
-              <option key={m} value={m}>
-                {MODEL_DESCRIPTIONS[m] ?? m}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setPreferredModel(v as "gemini-2.5-pro" | "gemini-2.5-flash")}
+            ariaLabel="偏好模型"
+            buttonClassName="py-2.5"
+            options={(data?.available_models ?? ["gemini-2.5-pro", "gemini-2.5-flash"]).map((m) => ({
+              value: m,
+              label: MODEL_DESCRIPTIONS[m] ?? m,
+            }))}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
