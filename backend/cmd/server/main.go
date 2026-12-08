@@ -20,6 +20,7 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/auth"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/cashflow"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/ledger"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/notify"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/transfer"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/wealth"
@@ -31,7 +32,7 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/worker"
 )
 
-func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redisClient *redis.Client, cipher *crypto.Cipher, syncRunner *worker.MarketSyncRunner) *gin.Engine {
+func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redisClient *redis.Client, cipher *crypto.Cipher, syncRunner *worker.MarketSyncRunner, notifySvc *notify.Service) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery(), middleware.RequestLogger(log))
 
@@ -85,6 +86,9 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	ai.NewChatHandler(aiOrch, redisClient).RegisterRoutes(v1, authMW)
 	ai.NewReceiptHandler(ai.NewReceiptService(pool, aiSettingsSvc, nil), redisClient).RegisterRoutes(v1, authMW)
 	transfer.NewHandler(transfer.NewService(pool)).RegisterRoutes(v1, authMW)
+	if notifySvc != nil {
+		notify.NewHandler(notifySvc).RegisterRoutes(v1, authMW)
+	}
 	if syncRunner != nil {
 		worker.RegisterSystemRoutes(v1, authMW, syncRunner)
 	}
@@ -131,15 +135,21 @@ func main() {
 		Secondary: yahooProvider,
 	}
 	syncRunner := worker.NewMarketSyncRunner(pool, redisClient, yahooProvider, usProvider, portfolio.NewOpenERFXProvider())
+	notifySvc := notify.NewService(pool, cipher, nil)
+	if enqueuer, err := notify.NewAsynqEnqueuer(cfg.RedisURL); err == nil {
+		syncRunner.SetAlerter(enqueuer)
+		defer func() { _ = enqueuer.Close() }()
+	}
 	workerEngine, err := worker.NewEngine(cfg.RedisURL, syncRunner, log)
 	if err != nil {
 		log.Error("failed to init asynq worker engine", slog.Any("error", err))
 		os.Exit(1)
 	}
+	workerEngine.SetNotifyService(notifySvc)
 	workerEngine.Start()
 	defer workerEngine.Shutdown()
 
-	router := buildRouter(cfg, log, pool, redisClient, cipher, syncRunner)
+	router := buildRouter(cfg, log, pool, redisClient, cipher, syncRunner, notifySvc)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.ServerPort,

@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/hibiken/asynq"
 
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/notify"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/httpx"
 )
 
@@ -40,7 +41,12 @@ type Engine struct {
 	twScheduler *asynq.Scheduler
 	usScheduler *asynq.Scheduler
 	runner      *MarketSyncRunner
+	notifySvc   *notify.Service
 	log         *slog.Logger
+}
+
+func (e *Engine) SetNotifyService(svc *notify.Service) {
+	e.notifySvc = svc
 }
 
 func NewEngine(redisURL string, runner *MarketSyncRunner, log *slog.Logger) (*Engine, error) {
@@ -127,6 +133,7 @@ func (e *Engine) Start() {
 		}
 		return err
 	})
+	mux.HandleFunc(notify.TaskTypeSendNotification, notify.HandleAlertTask(e.notifySvc))
 
 	go func() {
 		if err := e.server.Run(mux); err != nil {

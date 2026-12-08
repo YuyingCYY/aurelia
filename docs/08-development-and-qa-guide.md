@@ -300,12 +300,12 @@ flowchart LR
 - **必過驗證**：檔案大小上限（如 5MB）與 MIME Type 驗證、非收據或模糊圖片降級回傳、未綁定 Gemini Key 錯誤引導測試全綠
 - **Git 檢查點**：Push → PR → Squash Merge
 
-#### PR 4.4 — 外部預警推播與台灣電子發票載具串接（選配）
+#### PR 4.4 — 外部預警推播與台灣電子發票載具串接（選配） ✅
 - **建議分支**：`feat/external-alerts-and-tw-invoice`
 - **實作項目**：
-  - [ ] 後端：Notification Provider 抽象層（支援 Telegram Bot、Discord Webhook、Email），於預算達 80%/100%、貸款清償、排程連續失敗時發送非同步通知（Webhook URL 同採 AES-256-GCM 加密儲存）
-  - [ ] 後端（選配）：台灣財政部電子發票手機條碼載具定期同步草稿交易，供使用者一鍵確認入帳
-  - [ ] 前端：通知渠道設定與「發送測試通知」按鈕
+  - [x] 後端：Notification Provider 抽象層（支援 Telegram Bot、Discord Webhook、Email），於預算達 80%/100%、貸款清償、排程連續失敗時發送非同步通知（Webhook URL 同採 AES-256-GCM 加密儲存）
+  - [ ] 後端（選配）：台灣財政部電子發票手機條碼載具定期同步草稿交易，供使用者一鍵確認入帳（保留為後續獨立擴充）
+  - [x] 前端：通知渠道設定與「發送測試通知」按鈕
 - **必過驗證**：Webhook 逾時／失效不影響主交易流程（Asynq 非同步重試）、敏感 Webhook URL 加密遮罩測試全綠
 - **Phase 4 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.1.0` 並推送
 

@@ -139,6 +139,22 @@ type NetWorthSnapshot struct {
 	NetWorth         decimal.Decimal `json:"net_worth"`
 }
 
+type NotificationChannel struct {
+	ID            uuid.UUID          `json:"id"`
+	UserID        uuid.UUID          `json:"user_id"`
+	ChannelType   string             `json:"channel_type"`
+	Name          string             `json:"name"`
+	ConfigEnc     []byte             `json:"config_enc"`
+	ConfigNonce   []byte             `json:"config_nonce"`
+	KeyVersion    int16              `json:"key_version"`
+	EnabledEvents []string           `json:"enabled_events"`
+	IsActive      bool               `json:"is_active"`
+	LastSentAt    pgtype.Timestamptz `json:"last_sent_at"`
+	LastError     string             `json:"last_error"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
 type RecurringRule struct {
 	ID                 uuid.UUID           `json:"id"`
 	UserID             uuid.UUID           `json:"user_id"`

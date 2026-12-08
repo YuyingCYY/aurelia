@@ -13,6 +13,7 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/db/sqlc"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/cashflow"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/ledger"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/notify"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/wealth"
 )
@@ -161,6 +162,16 @@ func (r *MarketSyncRunner) applyRecurringRule(ctx context.Context, rule sqlc.Rec
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit tx: %w", err)
+	}
+
+	// Non-blocking async loan payoff alert (never fails the recurring transaction)
+	if r.alerter != nil && rule.IsLoan && !isActive && rule.TotalInstallments.Valid && paid >= rule.TotalInstallments.Int32 {
+		_ = r.alerter.EnqueueAlert(ctx, rule.UserID, notify.Message{
+			EventType: notify.EventLoanPayoff,
+			Title:     fmt.Sprintf("貸款已全數清償：%s", rule.Name),
+			Body:      fmt.Sprintf("恭喜！「%s」已完成最後一期（第 %d/%d 期）扣款，系統已自動停用後續排程扣款。", rule.Name, paid, rule.TotalInstallments.Int32),
+			Severity:  "INFO",
+		})
 	}
 	return nil
 }
