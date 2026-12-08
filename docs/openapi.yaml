@@ -732,6 +732,54 @@ paths:
       responses:
         "200":
           description: Gemini API connectivity verified
+  /settings/notifications:
+    get:
+      operationId: listNotificationChannels
+      tags: [Notifications]
+      responses:
+        "200":
+          description: User notification channels with masked targets (Discord/Telegram/Email)
+    post:
+      operationId: createNotificationChannel
+      tags: [Notifications]
+      responses:
+        "201":
+          description: Encrypted notification channel created
+  /settings/notifications/{id}:
+    put:
+      operationId: updateNotificationChannel
+      tags: [Notifications]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Notification channel updated
+    delete:
+      operationId: deleteNotificationChannel
+      tags: [Notifications]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Notification channel deleted
+  /settings/notifications/{id}/test:
+    post:
+      operationId: testNotificationChannel
+      tags: [Notifications]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Test notification delivered successfully
   /export/transactions.csv:
     get:
       operationId: exportTransactionsCSV

@@ -348,3 +348,24 @@ CREATE TABLE financial_goals (
 );
 CREATE INDEX idx_financial_goals_user_id ON financial_goals(user_id, created_at ASC);
 ```
+
+
+### 2.23 `notification_channels` (Phase 4 外部預警推播渠道表)
+- 儲存使用者綁定的 Discord Webhook、Telegram Bot 或 Email SMTP 設定；敏感憑證（Webhook URL、Bot Token、SMTP 密碼）一律以 AES-256-GCM 加密並綁定 `user_id:notification_channel:<id>` AAD，API 回傳時僅提供遮罩後目標。
+```sql
+CREATE TABLE notification_channels (
+    id             UUID PRIMARY KEY,
+    user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    channel_type   VARCHAR(24) NOT NULL CHECK (channel_type IN ('DISCORD_WEBHOOK', 'TELEGRAM_BOT', 'EMAIL')),
+    name           VARCHAR(100) NOT NULL,
+    config_enc     BYTEA NOT NULL,
+    config_nonce   BYTEA NOT NULL,
+    key_version    SMALLINT NOT NULL DEFAULT 1,
+    enabled_events TEXT[] NOT NULL DEFAULT ARRAY['BUDGET_ALERT', 'LOAN_PAYOFF', 'JOB_FAILURE']::TEXT[],
+    is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+    last_sent_at   TIMESTAMPTZ,
+    last_error     TEXT NOT NULL DEFAULT '',
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```

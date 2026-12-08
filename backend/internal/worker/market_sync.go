@@ -15,6 +15,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/YuyingCYY/aurelia/backend/internal/db/sqlc"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/notify"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
 )
 
@@ -42,6 +43,11 @@ type MarketSyncRunner struct {
 	twProvider portfolio.MarketQuoteProvider
 	usProvider portfolio.MarketQuoteProvider
 	fxProvider portfolio.FXRateProvider
+	alerter    notify.Enqueuer
+}
+
+func (r *MarketSyncRunner) SetAlerter(alerter notify.Enqueuer) {
+	r.alerter = alerter
 }
 
 func NewMarketSyncRunner(
