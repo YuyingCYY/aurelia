@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles, Star, Trash2, X } from "lucide-react";
+import { Plus, RefreshCw, Sparkles, Star, Trash2, X } from "lucide-react";
 import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { Select } from "@/components/ui/select";
@@ -15,6 +15,7 @@ import {
   type StockAction,
   type StockMarket,
 } from "@/lib/stocks";
+import { systemJobsApi, type SystemJobName } from "@/lib/system-jobs";
 import { cn } from "@/lib/utils";
 
 function todayISO(): string {
@@ -29,6 +30,8 @@ export default function StocksPage() {
   const [includeClosed, setIncludeClosed] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [syncingJob, setSyncingJob] = useState<SystemJobName | null>(null);
+  const [syncMessage, setSyncMessage] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
   // Trade modal form
   const [symbol, setSymbol] = useState("");
@@ -83,6 +86,39 @@ export default function StocksPage() {
   const removeWlMut = useMutation({
     mutationFn: stocksApi.removeWatchlist,
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["stocks", "watchlist"] }),
+  });
+
+  const syncJobLabels: Record<string, string> = {
+    sync_tw_stock_prices: "台股報價",
+    sync_us_stock_prices: "美股報價",
+    sync_fx_rates: "每日匯率",
+  };
+
+  const syncMarketMut = useMutation({
+    mutationFn: (jobName: SystemJobName) => {
+      setSyncingJob(jobName);
+      setSyncMessage(null);
+      return systemJobsApi.trigger(jobName);
+    },
+    onSuccess: (res, jobName) => {
+      setSyncingJob(null);
+      const label = syncJobLabels[jobName] ?? jobName;
+      setSyncMessage({
+        tone: "ok",
+        text: `${label}同步完成（處理 ${res.processed_count} 筆），詳細執行紀錄已保存於「設定」。`,
+      });
+      void qc.invalidateQueries({ queryKey: ["stocks"] });
+      void qc.invalidateQueries({ queryKey: ["system", "jobs"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (err, jobName) => {
+      setSyncingJob(null);
+      const label = syncJobLabels[jobName] ?? jobName;
+      setSyncMessage({
+        tone: "err",
+        text: `${label}同步失敗：${err instanceof ApiClientError ? err.message : "請稍後再試"}`,
+      });
+    },
   });
 
   const handleTradeSubmit = (e: FormEvent) => {
@@ -160,9 +196,9 @@ export default function StocksPage() {
         </div>
       </header>
 
-      {/* Market Tabs & Closed Holdings Toggle */}
+      {/* Market Tabs, Quick Price Sync & Closed Holdings Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(["ALL", "TW", "US"] as const).map((m) => (
             <button
               key={m}
@@ -178,6 +214,25 @@ export default function StocksPage() {
               {m === "ALL" ? "全部市場" : m === "TW" ? "台股 (TW)" : "美股 (US)"}
             </button>
           ))}
+          <span className="mx-1 hidden h-4 w-px bg-slate-800 sm:inline-block" />
+          {(
+            [
+              ["sync_tw_stock_prices", "同步台股"],
+              ["sync_us_stock_prices", "同步美股"],
+              ["sync_fx_rates", "同步匯率"],
+            ] as const
+          ).map(([jobName, label]) => (
+            <button
+              key={jobName}
+              type="button"
+              disabled={syncMarketMut.isPending}
+              onClick={() => syncMarketMut.mutate(jobName)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400 hover:text-amber-300 disabled:opacity-50"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", syncingJob === jobName && "animate-spin text-amber-400")} />
+              {label}
+            </button>
+          ))}
         </div>
         <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
           <input
@@ -189,6 +244,23 @@ export default function StocksPage() {
           顯示已出清／已賣出標的
         </label>
       </div>
+
+      {syncMessage && (
+        <div
+          role="status"
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs",
+            syncMessage.tone === "ok"
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              : "border-rose-500/40 bg-rose-500/10 text-rose-300",
+          )}
+        >
+          <span>{syncMessage.text}</span>
+          <Link href="/settings" className="font-medium text-amber-300 underline hover:text-amber-200">
+            前往設定檢視排程紀錄 →
+          </Link>
+        </div>
+      )}
 
       {/* Holdings Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#111827]">
@@ -229,12 +301,12 @@ export default function StocksPage() {
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-200">{sharesNum}</td>
                     <td className="px-4 py-3 text-right">
-                      <MoneyAmount value={h.avg_cost} currency={h.currency} className="text-slate-200" />
+                      <MoneyAmount value={h.avg_cost} currency={h.currency} precision="unit" className="text-slate-200" />
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-200">
                       {h.latest_price ? (
                         <div className="flex flex-col items-end">
-                          <span>{`${h.currency} ${h.latest_price}`}</span>
+                          <MoneyAmount value={h.latest_price} currency={h.currency} precision="unit" className="text-slate-200" />
                           {h.is_stale && (
                             <span className="mt-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-sans text-amber-300">
                               報價過期 ({h.price_date})
