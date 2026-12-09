@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Sparkles, Trash2 } from "lucide-react";
 import { useCopilot } from "@/components/providers/copilot-provider";
-import { MoneyAmount } from "@/components/ui/money-amount";
+import { MoneyAmount, formatMoneyValue } from "@/components/ui/money-amount";
 import { stocksApi } from "@/lib/stocks";
 
 export default function StockDetailPage() {
@@ -63,7 +63,7 @@ export default function StockDetailPage() {
           <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
             <p className="text-xs text-slate-400">平均成本</p>
             <p className="mt-1 text-lg font-semibold text-amber-300">
-              <MoneyAmount value={h.avg_cost} currency={h.currency} />
+              <MoneyAmount value={h.avg_cost} currency={h.currency} precision="unit" />
             </p>
           </div>
           <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
@@ -100,9 +100,11 @@ export default function StockDetailPage() {
                 <td className="px-4 py-3 font-mono text-xs text-slate-400">{tx.tx_date}</td>
                 <td className="px-4 py-3 font-medium text-slate-200">{tx.action}</td>
                 <td className="px-4 py-3 text-right font-mono text-slate-200">{Number(tx.shares)}</td>
-                <td className="px-4 py-3 text-right font-mono text-slate-200">{tx.price}</td>
+                <td className="px-4 py-3 text-right font-mono text-slate-200">
+                  {formatMoneyValue(tx.price, tx.currency, "unit")}
+                </td>
                 <td className="px-4 py-3 text-right font-mono text-xs text-slate-400">
-                  {tx.fee} / {tx.tax}
+                  {formatMoneyValue(tx.fee, tx.currency)} / {formatMoneyValue(tx.tax, tx.currency)}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <MoneyAmount value={tx.total_amount} currency={tx.currency} className="text-slate-100" />

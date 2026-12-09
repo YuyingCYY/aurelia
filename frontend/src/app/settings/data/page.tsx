@@ -9,6 +9,8 @@ import { ApiClientError } from "@/lib/api-client";
 import { ledgerMetaApi } from "@/lib/ledger-meta";
 import { transferApi, type CSVColumnMapping, type CSVPreviewResult } from "@/lib/transfer";
 
+const EMPTY_TEMPLATE_CSV = "日期,類型,金額,幣別,類別,備註\n";
+
 const SAMPLE_CSV = `日期,類型,金額,幣別,類別,備註
 2026-12-01,EXPENSE,185,TWD,餐飲,午餐便當
 2026-12-02,EXPENSE,1200,TWD,交通,高鐵票
@@ -77,6 +79,19 @@ export default function DataTransferPage() {
     const next = { ...mapping, [field]: value };
     setMapping(next);
     previewMut.mutate({ csv_content: csvContent, mapping: next });
+  };
+
+  const handleDownloadTemplateCSV = () => {
+    // Prefix UTF-8 BOM (\uFEFF) so Excel opens Traditional Chinese headers cleanly without mojibake
+    const blob = new Blob(["\uFEFF" + EMPTY_TEMPLATE_CSV], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "aurelia-import-template.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleDownloadTx = async () => {
@@ -187,17 +202,27 @@ export default function DataTransferPage() {
               支援自訂欄位對應、自動去重指紋檢查，並於單一資料庫交易中原子寫入（任一列錯誤即全數回滾）。
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFileName("sample-statement.csv");
-              setCsvContent(SAMPLE_CSV);
-              previewMut.mutate({ csv_content: SAMPLE_CSV });
-            }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-300"
-          >
-            載入範例 CSV 試用
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadTemplateCSV}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+            >
+              <Download className="h-3.5 w-3.5" />
+              下載空白範例 CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFileName("sample-statement.csv");
+                setCsvContent(SAMPLE_CSV);
+                previewMut.mutate({ csv_content: SAMPLE_CSV });
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-300"
+            >
+              載入範例 CSV 試用
+            </button>
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

@@ -78,7 +78,7 @@ frontend/
 
 ### 3.1 視覺風格與金融介面規範
 - **風格定位**：現代極簡金融風（Modern Fintech Minimal），採用 **Tailwind CSS v4**，預設深色模式並於全域啟用 `color-scheme: dark`，全站下拉選單統一採用自製深色圓角毛玻璃元件 `<Select />`（`components/ui/select.tsx`），提供平滑展開／收合轉場動畫、鍵盤方向鍵導覽與選中勾選高亮，取代原生 OS 下拉選單。
-- **字體與數字排版規範**：英文字體與數字採用圓潤無襯線字體 **Nunito / `SF Pro Rounded` / `ui-rounded`** 搭配 `Noto Sans TC`，所有金額、股價、百分比一律套用 CSS `font-variant-numeric: tabular-nums`（等寬數字），兼顧圓潤視覺與報表對齊。
+- **字體與數字排版規範**：英文字體與數字採用圓潤無襯線字體 **Nunito / `SF Pro Rounded` / `ui-rounded`** 搭配 `Noto Sans TC`，所有金額、股價、百分比一律套用 CSS `font-variant-numeric: tabular-nums`（等寬數字）。後端與資料庫維持 `NUMERIC(18,4)` / `NUMERIC(18,6)` 高精度計算，前端 `<MoneyAmount />` 採純字串千分位與幣別智慧顯示：`TWD/JPY/KRW` 整數金額不顯示 `.0000`（有小數時最多顯示 2 位，單價欄位最多 4 位）；`USD` 等外幣預設顯示 2 位小數（單價欄位於低價小數時自動保留至 4 位），滑鼠懸停可檢視原始 4 位稽核數值（隱私模糊模式啟用時隱藏 Tooltip）。
 - **表單易用性規範**：所有數字輸入欄位（如扣款日、貸款期數、手續費、證交稅、年薪換算月數）皆須附帶明確 `<label>` 與單位提示；收支頁將「固定收入設定（自動化基準）」與「當月彈性實領微調（選填）」拆分為獨立區塊降低認知負擔。
 - **台/美股漲跌配色切換（CSS Variables 驅動）**：
   - `tw_red_up`（預設，台灣習慣）：漲/正報酬 = 紅 (`#ef4444`)、跌/負報酬 = 綠 (`#22c55e`)。
