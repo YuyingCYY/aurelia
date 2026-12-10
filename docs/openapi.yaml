@@ -923,6 +923,30 @@ paths:
       responses:
         "200":
           description: Settlement transfer paid status updated
+  /trips/{id}/sync-ledger:
+    post:
+      operationId: syncTripShareToLedger
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: User personal trip share synced to transactions ledger with source TRIP_SPLIT
+  /trips/{id}/export.csv:
+    get:
+      operationId: exportTripCSV
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: UTF-8 BOM CSV export of trip expenses and greedy settlement transfers
   /export/transactions.csv:
     get:
       operationId: exportTransactionsCSV

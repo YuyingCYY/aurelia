@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { formatMoneyValue } from "@/components/ui/money-amount";
-import { authFetch } from "./auth";
+import { authFetch, getAccessToken } from "./auth";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
 export type TripStatus = "ACTIVE" | "SETTLED";
 export type TripSplitMode = "EQUAL" | "EXACT";
@@ -229,4 +231,32 @@ export const tripsApi = {
       method: "PATCH",
       body: JSON.stringify({ is_paid: isPaid }),
     }),
+  syncToLedger: (
+    tripId: string,
+    payload: { account_id?: string; category_id?: string; tx_date?: string; note?: string },
+  ) =>
+    authFetch<TripDetail>(`/trips/${tripId}/sync-ledger`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  downloadCSV: async (tripId: string, filenameFallback = "aurelia-trip.csv"): Promise<void> => {
+    const token = getAccessToken();
+    const res = await fetch(`${API_BASE}/trips/${tripId}/export.csv`, {
+      method: "GET",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) {
+      throw new Error(`匯出旅遊 CSV 失敗 (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filenameFallback;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 };

@@ -1,7 +1,9 @@
 package trips
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -33,6 +35,8 @@ func (h *Handler) RegisterRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc) {
 	g.POST("/:id/settle", h.settleTrip)
 	g.POST("/:id/reopen", h.reopenTrip)
 	g.PATCH("/:id/settlements/:sid", h.toggleSettlementPaid)
+	g.POST("/:id/sync-ledger", h.syncLedger)
+	g.GET("/:id/export.csv", h.exportCSV)
 }
 
 func (h *Handler) handleErr(c *gin.Context, err error, fallbackMsg string) {
@@ -41,6 +45,12 @@ func (h *Handler) handleErr(c *gin.Context, err error, fallbackMsg string) {
 		httpx.Fail(c, http.StatusNotFound, httpx.CodeNotFound, err.Error())
 	case errors.Is(err, ErrTripSettled):
 		httpx.Fail(c, http.StatusConflict, "TRIP_ALREADY_SETTLED", "此旅程已結算鎖定，如需修改請先點擊「重新開啟編輯」。")
+	case errors.Is(err, ErrTripNotSettled):
+		httpx.Fail(c, http.StatusConflict, "TRIP_NOT_SETTLED", "請先完成「最終結算」後再同步至個人帳本。")
+	case errors.Is(err, ErrTripAlreadySynced):
+		httpx.Fail(c, http.StatusConflict, "TRIP_ALREADY_SYNCED", "此旅程的個人花費已入帳至帳本，請勿重複匯入。")
+	case errors.Is(err, ErrTripZeroMyShare):
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "您在本趟旅程的應分攤金額為 0，無須入帳。")
 	case errors.Is(err, ErrParticipantInUse):
 		httpx.Fail(c, http.StatusConflict, "PARTICIPANT_IN_USE", "此旅伴已有關聯的消費紀錄，請先刪除相關花費後再移除。")
 	case errors.Is(err, ErrInvalidInput), errors.Is(err, ErrExactShareMismatch), errors.Is(err, ErrInvalidAmount), errors.Is(err, ErrNoParticipants):
@@ -308,4 +318,47 @@ func (h *Handler) toggleSettlementPaid(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, res)
+}
+
+func (h *Handler) syncLedger(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	tripID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid trip id")
+		return
+	}
+	var req SyncToLedgerInput
+	_ = c.ShouldBindJSON(&req)
+	detail, err := h.svc.SyncToLedger(c.Request.Context(), userID, tripID, req)
+	if err != nil {
+		h.handleErr(c, err, "failed to sync trip share to personal ledger")
+		return
+	}
+	httpx.OK(c, detail)
+}
+
+func (h *Handler) exportCSV(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	tripID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid trip id")
+		return
+	}
+	var buf bytes.Buffer
+	filename, err := h.svc.ExportTripCSV(c.Request.Context(), userID, tripID, &buf)
+	if err != nil {
+		h.handleErr(c, err, "failed to export trip csv")
+		return
+	}
+	c.Header("Content-Type", "text/csv; charset=utf-8")
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	c.Data(http.StatusOK, "text/csv; charset=utf-8", buf.Bytes())
 }

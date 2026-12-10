@@ -3,6 +3,7 @@
 package trips_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -139,6 +140,32 @@ func TestTripsIntegration_FullLifecycleAndTenantIsolation(t *testing.T) {
 	toggled, err := svc.ToggleSettlementPaid(ctx, userA.User.ID, tripID, sid, true)
 	if err != nil || !toggled.IsPaid || toggled.PaidAt == nil {
 		t.Fatalf("expected is_paid=true with paid_at, got %+v err=%v", toggled, err)
+	}
+
+	// 6b. Sync personal share to ledger (source = 'TRIP_SPLIT') and prevent duplicate sync
+	synced, err := svc.SyncToLedger(ctx, userA.User.ID, tripID, trips.SyncToLedgerInput{})
+	if err != nil || synced.Trip.LedgerTransactionID == nil || *synced.Trip.LedgerTransactionID == "" {
+		t.Fatalf("expected synced ledger_transaction_id, got %+v err=%v", synced, err)
+	}
+	var txSource string
+	if err := pool.QueryRow(ctx, `SELECT source FROM transactions WHERE id = $1 AND user_id = $2`, *synced.Trip.LedgerTransactionID, userA.User.ID).Scan(&txSource); err != nil {
+		t.Fatalf("query synced transaction: %v", err)
+	}
+	if txSource != "TRIP_SPLIT" {
+		t.Fatalf("expected source TRIP_SPLIT, got %q", txSource)
+	}
+	if _, err := svc.SyncToLedger(ctx, userA.User.ID, tripID, trips.SyncToLedgerInput{}); !errors.Is(err, trips.ErrTripAlreadySynced) {
+		t.Fatalf("expected ErrTripAlreadySynced on duplicate sync, got %v", err)
+	}
+
+	// 6c. Export CSV with UTF-8 BOM
+	var csvBuf bytes.Buffer
+	filename, err := svc.ExportTripCSV(ctx, userA.User.ID, tripID, &csvBuf)
+	if err != nil || filename == "" {
+		t.Fatalf("export trip csv failed: %v", err)
+	}
+	if !bytes.HasPrefix(csvBuf.Bytes(), []byte{0xEF, 0xBB, 0xBF}) || !bytes.Contains(csvBuf.Bytes(), []byte("新宿飯店四晚")) {
+		t.Fatalf("expected UTF-8 BOM and trip expense content in CSV")
 	}
 
 	// 7. Tenant isolation (IDOR): User B cannot view, settle, or delete User A's trip
