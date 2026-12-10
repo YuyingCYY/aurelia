@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, EyeOff, LayoutDashboard, LogOut, Receipt, Repeat, Settings, Sparkles, Target, TrendingUp } from "lucide-react";
+import { Eye, EyeOff, LayoutDashboard, LogOut, Plane, Receipt, Repeat, Settings, Sparkles, Target, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { CopilotDrawer } from "@/components/ai/copilot-drawer";
 import { AuthProvider, useAuth } from "@/components/providers/auth-provider";
@@ -16,6 +16,7 @@ const navItems = [
   { href: "/cashflow", label: "收支", icon: Repeat },
   { href: "/stocks", label: "股票", icon: TrendingUp },
   { href: "/goals", label: "目標", icon: Target },
+  { href: "/trips", label: "旅遊", icon: Plane },
   { href: "/settings", label: "設定", icon: Settings },
 ] as const;
 
@@ -79,7 +80,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         </div>
         <nav className="flex flex-1 flex-col gap-1">
           {navItems.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
