@@ -11,8 +11,10 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   MapPin,
   Plus,
+  Receipt,
   RotateCcw,
   Trash2,
   UserPlus,
@@ -22,6 +24,7 @@ import {
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
+import { ledgerMetaApi } from "@/lib/ledger-meta";
 import { formatLineSettlementSummary, tripsApi, type TripSplitMode } from "@/lib/trips";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +58,9 @@ export default function TripDetailPage() {
   const [exactAmounts, setExactAmounts] = useState<Record<string, string>>({});
   const [txDate, setTxDate] = useState(todayISO);
   const [note, setNote] = useState("");
+  const [syncAccountId, setSyncAccountId] = useState("");
+  const [syncCategoryId, setSyncCategoryId] = useState("");
+  const [syncSuccess, setSyncSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -62,6 +68,14 @@ export default function TripDetailPage() {
     queryKey: ["trips", tripId],
     queryFn: () => tripsApi.get(tripId),
     enabled: Boolean(tripId),
+  });
+  const accountsQuery = useQuery({
+    queryKey: ["accounts"],
+    queryFn: () => ledgerMetaApi.listAccounts(false),
+  });
+  const categoriesQuery = useQuery({
+    queryKey: ["categories", "EXPENSE"],
+    queryFn: () => ledgerMetaApi.listCategories("EXPENSE"),
   });
 
   const detail = detailQuery.data;
@@ -150,6 +164,33 @@ export default function TripDetailPage() {
       tripsApi.toggleSettlementPaid(tripId, sid, isPaid),
     onSuccess: () => invalidateTrip(),
   });
+
+  const syncLedgerMut = useMutation({
+    mutationFn: () =>
+      tripsApi.syncToLedger(tripId, {
+        account_id: syncAccountId || undefined,
+        category_id: syncCategoryId || undefined,
+      }),
+    onSuccess: () => {
+      setError(null);
+      setSyncSuccess(true);
+      invalidateTrip();
+      void qc.invalidateQueries({ queryKey: ["transactions"] });
+      void qc.invalidateQueries({ queryKey: ["accounts"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (err) => setError(err instanceof ApiClientError ? err.message : "同步至個人帳本失敗"),
+  });
+
+  const handleExportCSV = async () => {
+    if (!detail) return;
+    setError(null);
+    try {
+      await tripsApi.downloadCSV(tripId, `aurelia-trip-${detail.trip.id.slice(0, 8)}.csv`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "匯出旅遊 CSV 失敗");
+    }
+  };
 
   const handleAddParticipant = (e: FormEvent) => {
     e.preventDefault();
@@ -286,6 +327,14 @@ export default function TripDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleExportCSV()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+            >
+              <Download className="h-3.5 w-3.5" />
+              匯出 CSV
+            </button>
             <button
               type="button"
               onClick={() => void handleCopyLineSummary()}
@@ -731,6 +780,65 @@ export default function TripDetailPage() {
               </>
             )}
           </div>
+
+          {/* Sync My Share to Personal Ledger (when settled) */}
+          {isSettled && (
+            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-amber-400" />
+                <h2 className="text-base font-semibold text-slate-100">同步我的花費至個人帳本</h2>
+              </div>
+              {trip.ledger_transaction_id ? (
+                <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-300">
+                  <p className="font-medium">
+                    ✓ 已將您的真實分攤花費（<MoneyAmount value={preview.my_share} currency={trip.base_currency} />）入帳至個人花費。
+                  </p>
+                  <Link href="/expenses" className="inline-block font-semibold text-amber-300 underline hover:text-amber-200">
+                    前往每日花費檢視紀錄 →
+                  </Link>
+                </div>
+              ) : Number(preview.my_share) > 0 ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-400">
+                    僅將您本人的實際應分攤金額（<MoneyAmount value={preview.my_share} currency={trip.base_currency} className="text-amber-300" />）計入個人花費，不會把幫朋友代墊的金額算進您的個人開銷。
+                  </p>
+                  {syncSuccess && (
+                    <p className="text-xs text-emerald-400">已成功同步至個人花費！</p>
+                  )}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Select
+                      value={syncAccountId}
+                      onChange={setSyncAccountId}
+                      ariaLabel="入帳帳戶"
+                      options={[
+                        { value: "", label: "不指定帳戶" },
+                        ...(accountsQuery.data?.map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })) ?? []),
+                      ]}
+                    />
+                    <Select
+                      value={syncCategoryId}
+                      onChange={setSyncCategoryId}
+                      ariaLabel="支出類別"
+                      options={[
+                        { value: "", label: "不指定類別" },
+                        ...(categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name })) ?? []),
+                      ]}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={syncLedgerMut.isPending}
+                    onClick={() => syncLedgerMut.mutate()}
+                    className="w-full rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-50"
+                  >
+                    {syncLedgerMut.isPending ? "入帳中..." : "一鍵入帳我的真實花費至個人帳本"}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">您在本趟旅程的應分攤金額為 0，無需入帳。</p>
+              )}
+            </div>
+          )}
 
           {/* Per-Participant Balance Breakdown */}
           <div className="rounded-xl border border-slate-800 bg-[#111827] p-5 space-y-3">
