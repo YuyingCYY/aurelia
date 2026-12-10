@@ -23,6 +23,7 @@ import (
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/notify"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/transfer"
+	"github.com/YuyingCYY/aurelia/backend/internal/modules/trips"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/wealth"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/cache"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/crypto"
@@ -86,6 +87,7 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	ai.NewChatHandler(aiOrch, redisClient).RegisterRoutes(v1, authMW)
 	ai.NewReceiptHandler(ai.NewReceiptService(pool, aiSettingsSvc, nil), redisClient).RegisterRoutes(v1, authMW)
 	transfer.NewHandler(transfer.NewService(pool)).RegisterRoutes(v1, authMW)
+	trips.NewHandler(trips.NewService(pool)).RegisterRoutes(v1, authMW)
 	if notifySvc != nil {
 		notify.NewHandler(notifySvc).RegisterRoutes(v1, authMW)
 	}
