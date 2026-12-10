@@ -307,7 +307,34 @@ flowchart LR
   - [ ] 後端（選配）：台灣財政部電子發票手機條碼載具定期同步草稿交易，供使用者一鍵確認入帳（保留為後續獨立擴充）
   - [x] 前端：通知渠道設定與「發送測試通知」按鈕
 - **必過驗證**：Webhook 逾時／失效不影響主交易流程（Asynq 非同步重試）、敏感 Webhook URL 加密遮罩測試全綠
-- **Phase 4 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.1.0` 並推送
+- **Phase 4 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.1.0` 並推送 ✅
+
+---
+
+### Phase 5 — 旅遊與多人分帳結算系統 (Group Trips & Split-Bill Settlement)
+
+#### PR 5.1 — 旅遊分帳資料庫、貪婪結算引擎與後端 API ✅
+- **建議分支**：`feat/trips-split-billing-backend`
+- **實作項目**：
+  - [x] 文件同步：更新 `docs/02`、`docs/03`、`docs/08`、`docs/openapi.yaml`
+  - [x] 資料庫：新增 Migration `000004_trips_split_billing`（`trips`、`trip_participants`、`trip_expenses`、`trip_expense_shares`、`trip_settlements`，並擴充 `transactions.source` 支援 `'TRIP_SPLIT'`）與 `sqlc` 查詢
+  - [x] 貪婪結算演算法（`internal/modules/trips/calc.go`）：純 `shopspring/decimal` 實作 Minimum Cash Flow（最多 $N-1$ 筆轉帳）與均分餘數守恆（如 `TWD 100 ÷ 3 -> 34/33/33`）
+  - [x] 後端 API：旅程／旅伴／消費（`EQUAL` 與 `EXACT` 分攤、自動帶入 `fx_rates` 匯率）／即時預覽／最終結算／重新開啟編輯／收款打勾追蹤
+- **必過驗證**：貪婪結算餘數守恆、多付款人最多 $N-1$ 筆轉帳歸零驗證、已結算鎖定防護、跨租戶 IDOR 測試全綠
+
+#### PR 5.2 — 前端旅遊歷史紀錄與分帳工作台 (`/trips`, `/trips/[id]`)
+- **建議分支**：`feat/trips-split-billing-ui`
+- **實作項目**：
+  - [ ] 側邊欄與行動導覽列加入「旅遊」入口
+  - [ ] `/trips`：建立旅程（標題、地點、日期、主幣別、初始旅伴名單）與歷史紀錄列表（進行中／已結算分區、顯示總花費與我的真實花費）
+  - [ ] `/trips/[id]`：旅伴管理、記帳表單（支援均分／指定部分人／自訂金額）、即時預覽貪婪結算結果、「最終結算」與「重新開啟編輯」、收付款打勾追蹤、一鍵複製 LINE 結算摘要
+
+#### PR 5.3 — 個人帳本一鍵連動、CSV 匯出與發版 (`v1.2.0`)
+- **建議分支**：`feat/trips-ledger-sync-and-export`
+- **實作項目**：
+  - [ ] 後端 + 前端：結算完成後提供「將我的真實花費一鍵入帳至個人花費（`source = 'TRIP_SPLIT'`）」功能，避免代墊汙染個人月花費
+  - [ ] 旅遊消費與結算結果匯出 CSV（UTF-8 BOM + Formula Injection 防護）
+  - [ ] **Phase 5 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.2.0` 並推送
 
 ---
 

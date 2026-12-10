@@ -143,3 +143,9 @@
    - *台灣在地化與 AI 延伸*：利用 Phase 3 的 Gemini Multimodal 能力實作「**拍收據/發票照片自動記帳**」（PR 4.3），並於 PR 4.4 選配串接財政部電子發票載具。
 6. **現金流與財務目標追蹤 (Financial Goals / Emergency Fund)** — `Phase 4 · PR 4.2`
    - 設定儲蓄目標（例如「緊急預備金 30 萬」、「買房頭期款 200 萬」），自動追蹤達成率與預估達標月份，並整合進 AI 現金流顧問 Skill。
+
+7. **旅遊與多人分帳結算系統 (Group Trips & Split-Bill Settlement)** — `Phase 5 · PR 5.1 ~ PR 5.3`
+   - 支援建立多趟具標題、地點與獨立旅伴名單的旅遊／聚會紀錄（區分 `ACTIVE` 進行中與 `SETTLED` 已結算歷史紀錄）。
+   - 每筆消費可記錄付款人、多幣別（自動帶入 `fx_rates` 匯率換算）、均分（全體或指定部分人）或自訂金額分攤。
+   - 採用 **貪婪演算法 (Minimum Cash Flow)** 實時預覽與最終結算「誰該給誰多少錢」（最多 $N-1$ 筆轉帳、全程 `shopspring/decimal` 並保證除不盡餘數守恆）。
+   - 自動計算「我自己的真實花費 (`my_share`)」，結算後可追蹤收付款打勾 (`is_paid`)、一鍵複製 LINE 結算明細，並支援將個人真實分攤金額一鍵入帳至個人帳本 (`transactions.source = 'TRIP_SPLIT'`)。

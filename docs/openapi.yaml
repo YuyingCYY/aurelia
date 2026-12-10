@@ -780,6 +780,149 @@ paths:
       responses:
         "200":
           description: Test notification delivered successfully
+  /trips:
+    get:
+      operationId: listTrips
+      tags: [Trips]
+      responses:
+        "200":
+          description: User group trips history with total expense and my share summary
+    post:
+      operationId: createTrip
+      tags: [Trips]
+      responses:
+        "201":
+          description: Group trip created with initial participants
+  /trips/{id}:
+    get:
+      operationId: getTripDetail
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip detail with participants, expenses, live greedy settlement preview, and persisted settlements
+    put:
+      operationId: updateTrip
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip metadata updated
+    delete:
+      operationId: deleteTrip
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip deleted
+  /trips/{id}/participants:
+    post:
+      operationId: addTripParticipant
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Participant added to trip
+  /trips/{id}/participants/{pid}:
+    delete:
+      operationId: removeTripParticipant
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: pid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Participant removed from trip
+  /trips/{id}/expenses:
+    post:
+      operationId: addTripExpense
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Trip expense created with EQUAL or EXACT shares
+  /trips/{id}/expenses/{eid}:
+    delete:
+      operationId: deleteTripExpense
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: eid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip expense deleted
+  /trips/{id}/settle:
+    post:
+      operationId: settleTrip
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip finalized with greedy settlement transfers persisted
+  /trips/{id}/reopen:
+    post:
+      operationId: reopenTrip
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Settled trip reopened for editing
+  /trips/{id}/settlements/{sid}:
+    patch:
+      operationId: toggleTripSettlementPaid
+      tags: [Trips]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: sid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Settlement transfer paid status updated
   /export/transactions.csv:
     get:
       operationId: exportTransactionsCSV

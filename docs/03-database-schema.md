@@ -369,3 +369,15 @@ CREATE TABLE notification_channels (
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
+
+
+### 2.24 Phase 5 旅遊與多人分帳資料表 (`trips`, `trip_participants`, `trip_expenses`, `trip_expense_shares`, `trip_settlements`)
+- 獨立記錄群組旅遊與多人代墊分帳歷史，不汙染個人日常花費統計；結算完成後可選擇將個人真實分攤金額 (`my_share`) 一鍵入帳至 `transactions`（`source = 'TRIP_SPLIT'`）並由 `trips.ledger_transaction_id` 關聯。
+```sql
+-- transactions.source 擴充支援 'TRIP_SPLIT'
+-- trips: 旅程主檔 (id, user_id, title, destination, start_date, end_date, base_currency, status, settled_at, ledger_transaction_id, note)
+-- trip_participants: 該趟旅伴名單 (id, trip_id, name, is_me, sort_order)
+-- trip_expenses: 每筆消費與代墊付款人 (id, trip_id, title, amount, currency, exchange_rate, base_amount, payer_id, split_mode, tx_date, note)
+-- trip_expense_shares: 每筆消費之各旅伴實際分攤金額 (expense_id, participant_id, share_amount)
+-- trip_settlements: 最終貪婪結算轉帳清單與收款追蹤 (id, trip_id, from_participant_id, to_participant_id, amount, currency, is_paid, paid_at)
+```

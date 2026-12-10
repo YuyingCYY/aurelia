@@ -266,6 +266,64 @@ type TransactionTag struct {
 	TagID         uuid.UUID `json:"tag_id"`
 }
 
+type Trip struct {
+	ID                  uuid.UUID          `json:"id"`
+	UserID              uuid.UUID          `json:"user_id"`
+	Title               string             `json:"title"`
+	Destination         string             `json:"destination"`
+	StartDate           pgtype.Date        `json:"start_date"`
+	EndDate             pgtype.Date        `json:"end_date"`
+	BaseCurrency        string             `json:"base_currency"`
+	Status              string             `json:"status"`
+	SettledAt           pgtype.Timestamptz `json:"settled_at"`
+	LedgerTransactionID uuid.NullUUID      `json:"ledger_transaction_id"`
+	Note                string             `json:"note"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TripExpense struct {
+	ID           uuid.UUID          `json:"id"`
+	TripID       uuid.UUID          `json:"trip_id"`
+	Title        string             `json:"title"`
+	Amount       decimal.Decimal    `json:"amount"`
+	Currency     string             `json:"currency"`
+	ExchangeRate decimal.Decimal    `json:"exchange_rate"`
+	BaseAmount   decimal.Decimal    `json:"base_amount"`
+	PayerID      uuid.UUID          `json:"payer_id"`
+	SplitMode    string             `json:"split_mode"`
+	TxDate       pgtype.Date        `json:"tx_date"`
+	Note         string             `json:"note"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
+type TripExpenseShare struct {
+	ExpenseID     uuid.UUID       `json:"expense_id"`
+	ParticipantID uuid.UUID       `json:"participant_id"`
+	ShareAmount   decimal.Decimal `json:"share_amount"`
+}
+
+type TripParticipant struct {
+	ID        uuid.UUID          `json:"id"`
+	TripID    uuid.UUID          `json:"trip_id"`
+	Name      string             `json:"name"`
+	IsMe      bool               `json:"is_me"`
+	SortOrder int16              `json:"sort_order"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type TripSettlement struct {
+	ID                uuid.UUID          `json:"id"`
+	TripID            uuid.UUID          `json:"trip_id"`
+	FromParticipantID uuid.UUID          `json:"from_participant_id"`
+	ToParticipantID   uuid.UUID          `json:"to_participant_id"`
+	Amount            decimal.Decimal    `json:"amount"`
+	Currency          string             `json:"currency"`
+	IsPaid            bool               `json:"is_paid"`
+	PaidAt            pgtype.Timestamptz `json:"paid_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+}
+
 type User struct {
 	ID                   uuid.UUID          `json:"id"`
 	Email                string             `json:"email"`
