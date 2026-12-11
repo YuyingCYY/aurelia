@@ -334,7 +334,30 @@ flowchart LR
 - **實作項目**：
   - [x] 後端 + 前端：結算完成後提供「將我的真實花費一鍵入帳至個人花費（`source = 'TRIP_SPLIT'`）」功能，避免代墊汙染個人月花費
   - [x] 旅遊消費與結算結果匯出 CSV（UTF-8 BOM + Formula Injection 防護）
-  - [ ] **Phase 5 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.2.0` 並推送
+  - [x] **Phase 5 收尾檢查點**：PR 合併後於 `main` 打 Tag `v1.2.0` 並推送 ✅
+
+---
+
+### Phase 6 — AI 旅遊分析、Playwright E2E 品質護城河與 PWA／年度報表打磨
+
+#### PR 6.1 — AI Copilot 旅遊分帳分析 Skill (`get_trips_overview`) ✅
+- **建議分支**：`feat/ai-trips-skill`
+- **實作項目**：
+  - [x] 後端：新增唯讀 AI Skill `get_trips_overview`（支援依年份、地點、狀態篩選，彙總各幣別總花費與個人真實分攤 `my_share`，嚴格不洩漏旅伴姓名 PII，無資料回傳 `has_data: false`）
+  - [x] 前端：於 `/trips` 頁面加入 **「✨ AI 分析旅遊花費」** 一鍵觸發按鈕
+- **必過驗證**：無旅遊資料防幻覺、年份／地點篩選彙總與旅伴 PII 零外洩 PG16 整合測試全綠
+
+#### PR 6.2 — Playwright E2E 關鍵旅程測試與 CI 整合
+- **建議分支**：`test/playwright-e2e-journeys`
+- **實作項目**：
+  - [ ] 建置 Playwright E2E 測試套件（覆蓋登入註冊、日常記帳、固定收支、台美股持倉、旅遊分帳與 Mobile 390×844 響應式檢查）
+  - [ ] 整合進 GitHub Actions CI（或提供可重現一鍵執行腳本）
+
+#### PR 6.3 — 手機 PWA 體驗強化與年度財務回顧報表 (`/reports/annual`)
+- **建議分支**：`feat/pwa-and-annual-report`
+- **實作項目**：
+  - [ ] 補齊 PWA Manifest、App Icon 與手機快捷記帳動線強化
+  - [ ] 新增後端與前端年度財務回顧報表（年總收支、月度儲蓄率曲線、年度旅遊總花費、台美股年度已實現損益與股息總計）
 
 ---
 

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, CheckCircle2, MapPin, Plane, Plus, Trash2, Users, X } from "lucide-react";
+import { Calendar, CheckCircle2, MapPin, Plane, Plus, Sparkles, Trash2, Users, X } from "lucide-react";
+import { useCopilot } from "@/components/providers/copilot-provider";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
@@ -22,6 +23,7 @@ const CURRENCY_OPTIONS = [
 export default function TripsPage() {
   const router = useRouter();
   const qc = useQueryClient();
+  const { openWithPrompt } = useCopilot();
 
   const [title, setTitle] = useState("");
   const [destination, setDestination] = useState("");
@@ -176,14 +178,28 @@ export default function TripsPage() {
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-50">
-          <Plane className="h-6 w-6 text-amber-400" />
-          旅遊與多人分帳
-        </h1>
-        <p className="text-sm text-slate-400">
-          為每趟旅遊或朋友聚會建立獨立名單與消費紀錄，透過貪婪演算法即時計算最少轉帳次數，並保存歷史旅遊花費。
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-50">
+            <Plane className="h-6 w-6 text-amber-400" />
+            旅遊與多人分帳
+          </h1>
+          <p className="text-sm text-slate-400">
+            為每趟旅遊或朋友聚會建立獨立名單與消費紀錄，透過貪婪演算法即時計算最少轉帳次數，並保存歷史旅遊花費。
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            openWithPrompt(
+              "請呼叫 get_trips_overview 分析我的旅遊花費歷史，使用 Markdown 表格整理各趟旅程地點、總花費與我自己的真實分攤花費 (my_share)，並提供年度旅遊預算與儲蓄規劃建議。"
+            )
+          }
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          ✨ AI 分析旅遊花費
+        </button>
       </header>
 
       {error && (
