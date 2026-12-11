@@ -83,11 +83,13 @@ func buildRouter(cfg *config.Config, log *slog.Logger, pool *pgxpool.Pool, redis
 	ai.NewSettingsHandler(aiSettingsSvc).RegisterRoutes(v1, authMW)
 	aiRegistry := ai.NewToolRegistry()
 	ai.RegisterCoreSkills(aiRegistry, analyticsSvc, cashflowSvc, portfolioSvc, wealthSvc)
+	tripsSvc := trips.NewService(pool)
+	ai.RegisterTripSkills(aiRegistry, tripsSvc)
 	aiOrch := ai.NewOrchestrator(pool, aiSettingsSvc, ai.NewGeminiStreamProvider(), aiRegistry)
 	ai.NewChatHandler(aiOrch, redisClient).RegisterRoutes(v1, authMW)
 	ai.NewReceiptHandler(ai.NewReceiptService(pool, aiSettingsSvc, nil), redisClient).RegisterRoutes(v1, authMW)
 	transfer.NewHandler(transfer.NewService(pool)).RegisterRoutes(v1, authMW)
-	trips.NewHandler(trips.NewService(pool)).RegisterRoutes(v1, authMW)
+	trips.NewHandler(tripsSvc).RegisterRoutes(v1, authMW)
 	if notifySvc != nil {
 		notify.NewHandler(notifySvc).RegisterRoutes(v1, authMW)
 	}
