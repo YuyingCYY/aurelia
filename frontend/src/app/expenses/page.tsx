@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Camera, Loader2, Plus, Trash2, X } from "lucide-react";
 import { TagPicker } from "@/components/ledger/tag-picker";
@@ -57,6 +57,13 @@ export default function ExpensesPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [ocrNotice, setOcrNotice] = useState<{ tone: "ok" | "warn" | "key"; message: string } | null>(null);
   const receiptInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Support PWA home-screen shortcut (/expenses?quickAdd=1) for 3-second quick entry
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("quickAdd") === "1") {
+      setModalOpen(true);
+    }
+  }, []);
 
   const txQuery = useQuery({
     queryKey: ["transactions", yearMonth, filterType, filterCategoryId, filterTagId, keyword],

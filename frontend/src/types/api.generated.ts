@@ -1029,6 +1029,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/annual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAnnualFinancialReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/export/transactions.csv": {
         parameters: {
             query?: never;
@@ -3035,6 +3051,26 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description UTF-8 BOM CSV export of trip expenses and greedy settlement transfers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAnnualFinancialReport: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annual financial review with 12-month cashflow, top expense categories, trips, and stocks summary */
             200: {
                 headers: {
                     [name: string]: unknown;

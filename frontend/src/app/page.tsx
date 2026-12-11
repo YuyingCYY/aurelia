@@ -107,7 +107,13 @@ export default function HomePage() {
             {snapshotMut.isPending ? "快照計算中..." : "立即產生今日快照"}
           </button>
           <Link
-            href="/expenses"
+            href="/reports/annual"
+            className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
+          >
+            年度財務回顧
+          </Link>
+          <Link
+            href="/expenses?quickAdd=1"
             className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
           >
             + 快速記帳
