@@ -947,6 +947,17 @@ paths:
       responses:
         "200":
           description: UTF-8 BOM CSV export of trip expenses and greedy settlement transfers
+  /reports/annual:
+    get:
+      operationId: getAnnualFinancialReport
+      tags: [Wealth]
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Annual financial review with 12-month cashflow, top expense categories, trips, and stocks summary
   /export/transactions.csv:
     get:
       operationId: exportTransactionsCSV

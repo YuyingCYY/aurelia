@@ -36,6 +36,9 @@ func (h *Handler) RegisterRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc) {
 	goals.POST("", h.createGoal)
 	goals.PUT("/:id", h.updateGoal)
 	goals.DELETE("/:id", h.deleteGoal)
+
+	reports := v1.Group("/reports", authMW)
+	reports.GET("/annual", h.getAnnualReport)
 }
 
 func (h *Handler) getDashboardNetWorth(c *gin.Context) {
@@ -295,4 +298,31 @@ func (h *Handler) deleteGoal(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, gin.H{"deleted": true})
+}
+
+func (h *Handler) getAnnualReport(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	year := time.Now().Year()
+	if raw := c.Query("year"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, "invalid year parameter")
+			return
+		}
+		year = parsed
+	}
+	dto, err := h.svc.GetAnnualReport(c.Request.Context(), userID, year)
+	if err != nil {
+		if errors.Is(err, ErrInvalidInput) {
+			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
+			return
+		}
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to build annual report")
+		return
+	}
+	httpx.OK(c, dto)
 }

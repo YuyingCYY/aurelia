@@ -104,6 +104,44 @@ export const upsertGoalSchema = z.object({
 
 export type UpsertGoalPayload = z.infer<typeof upsertGoalSchema>;
 
+export interface AnnualMonthPoint {
+  year_month: string;
+  month: number;
+  income: string;
+  expense: string;
+  net_savings: string;
+  savings_rate_percent: string | null;
+}
+
+export interface AnnualCategorySlice {
+  category_name: string;
+  amount: string;
+  ratio_percent: string;
+  tx_count: number;
+}
+
+export interface AnnualReportData {
+  year: number;
+  base_currency: string;
+  total_income: string;
+  total_expense: string;
+  net_savings: string;
+  savings_rate_percent: string | null;
+  monthly: AnnualMonthPoint[];
+  top_categories: AnnualCategorySlice[];
+  trips: {
+    trip_count: number;
+    total_my_share: string;
+    total_group_spend: string;
+  };
+  stocks: {
+    trade_count: number;
+    buy_total: string;
+    sell_total: string;
+    dividend_total: string;
+  };
+}
+
 export const wealthApi = {
   getDashboard: (days = 30, yearMonth?: string) => {
     const qs = new URLSearchParams({ days: String(days) });
@@ -142,4 +180,6 @@ export const wealthApi = {
     authFetch<{ deleted: boolean }>(`/goals/${id}`, {
       method: "DELETE",
     }),
+  getAnnualReport: (year: number) =>
+    authFetch<AnnualReportData>(`/reports/annual?year=${year}`),
 };

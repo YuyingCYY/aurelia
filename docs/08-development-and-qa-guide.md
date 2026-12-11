@@ -353,11 +353,11 @@ flowchart LR
   - [x] 建置 Playwright E2E 測試套件（覆蓋登入註冊、日常記帳、固定收支、台美股持倉、旅遊分帳與 Mobile 390×844 響應式檢查）
   - [x] 整合進 GitHub Actions CI（或提供可重現一鍵執行腳本）
 
-#### PR 6.3 — 手機 PWA 體驗強化與年度財務回顧報表 (`/reports/annual`)
+#### PR 6.3 — 手機 PWA 體驗強化與年度財務回顧報表 (`/reports/annual`) ✅
 - **建議分支**：`feat/pwa-and-annual-report`
 - **實作項目**：
-  - [ ] 補齊 PWA Manifest、App Icon 與手機快捷記帳動線強化
-  - [ ] 新增後端與前端年度財務回顧報表（年總收支、月度儲蓄率曲線、年度旅遊總花費、台美股年度已實現損益與股息總計）
+  - [x] 補齊 PWA Manifest、App Icon 與手機快捷記帳動線強化（`/expenses?quickAdd=1`）
+  - [x] 新增後端與前端年度財務回顧報表（年總收支、月度儲蓄率曲線、年度旅遊總花費、台美股年度交易與股息總計）
 
 ---
 
@@ -473,6 +473,24 @@ flowchart LR
 - [x] **旅程 4（投資組合與自動 `.TW`）**：新增台股 `2330` → 確認自動正規化為 `2330.TW` 與成本顯示
 - [x] **旅程 5（旅遊分帳與帳本連動）**：建立旅程與旅伴 → 新增共同花費 → 驗證貪婪結算預覽 → 最終結算 → 一鍵入帳個人花費
 - [x] **響應式檢查**：在 Mobile viewport（390×844）驗證底部導覽列與快速記帳 `+` 按鈕可正常操作
+
+##### 本地執行 Playwright E2E 指令（可視覺化觀看自動操作）
+首次執行需先安裝 Chromium 瀏覽器（`cd frontend && pnpm exec playwright install chromium`），確認本地系統已啟動於 `http://localhost:8080` 後即可執行：
+```bash
+cd frontend
+
+# 1. 無頭快速驗證（與 CI 相同）
+E2E_BASE_URL=http://localhost:8080 pnpm test:e2e
+
+# 2. 互動式 UI 模式（推薦：可時間軸回放每一步截圖、DOM 與 API 請求）
+E2E_BASE_URL=http://localhost:8080 pnpm exec playwright test --ui
+
+# 3. 有頭模式（直接彈出真實瀏覽器觀看自動操作流程）
+E2E_BASE_URL=http://localhost:8080 pnpm exec playwright test --headed
+
+# 4. 單步除錯模式（開啟 Playwright Inspector 逐步執行）
+E2E_BASE_URL=http://localhost:8080 pnpm exec playwright test --debug
+```
 
 ---
 
