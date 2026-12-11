@@ -129,3 +129,106 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
         run: pnpm build
+
+  e2e:
+    name: E2E (Playwright Critical Journeys)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: aurelia
+          POSTGRES_PASSWORD: aurelia_test_password
+          POSTGRES_DB: aurelia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aurelia -d aurelia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: backend/go.sum
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.9.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Apply PostgreSQL migrations
+        env:
+          DATABASE_URL: postgres://aurelia:aurelia_test_password@localhost:5432/aurelia_test?sslmode=disable
+        run: |
+          go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.2
+          migrate -path backend/internal/db/migrations -database "$DATABASE_URL" up
+
+      - name: Build and start Go backend
+        working-directory: backend
+        env:
+          APP_ENV: development
+          SERVER_PORT: "8080"
+          DATABASE_URL: postgres://aurelia:aurelia_test_password@localhost:5432/aurelia_test?sslmode=disable
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: e2e-test-jwt-secret-minimum-32-chars!!
+          MASTER_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+          COOKIE_SECURE: "false"
+        run: |
+          go build -o /tmp/aurelia-server ./cmd/server
+          nohup /tmp/aurelia-server > /tmp/aurelia-backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/aurelia-backend.log
+          exit 1
+
+      - name: Install frontend dependencies & Playwright Chromium
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start Next.js frontend
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          API_PROXY_TARGET: http://127.0.0.1:8080
+        run: |
+          pnpm build
+          nohup pnpm exec next start -H 127.0.0.1 -p 3000 > /tmp/aurelia-frontend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/login > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/aurelia-frontend.log
+          exit 1
+
+      - name: Run Playwright E2E journeys
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: pnpm test:e2e
