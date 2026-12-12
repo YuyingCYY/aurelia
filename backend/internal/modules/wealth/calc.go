@@ -1,10 +1,15 @@
 package wealth
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/shopspring/decimal"
 )
+
+// ErrFXRateUnavailable is returned by ConvertStrict when no direct, inverse, or USD cross FX rate exists.
+var ErrFXRateUnavailable = errors.New("fx rate unavailable")
 
 // FXTable stores currency exchange rates keyed by "BASE/QUOTE" (e.g. "USD/TWD" -> 32.15).
 type FXTable map[string]decimal.Decimal
@@ -39,6 +44,16 @@ func (fx FXTable) Convert(amount decimal.Decimal, fromCurrency, toCurrency strin
 	}
 
 	return amount.Round(4), false
+}
+
+// ConvertStrict translates amount from fromCurrency into toCurrency and returns ErrFXRateUnavailable
+// when no direct, inverse, or USD cross rate is available (never silently assuming 1:1).
+func (fx FXTable) ConvertStrict(amount decimal.Decimal, fromCurrency, toCurrency string) (decimal.Decimal, error) {
+	converted, ok := fx.Convert(amount, fromCurrency, toCurrency)
+	if !ok {
+		return decimal.Zero, fmt.Errorf("%w: %s -> %s", ErrFXRateUnavailable, strings.ToUpper(strings.TrimSpace(fromCurrency)), strings.ToUpper(strings.TrimSpace(toCurrency)))
+	}
+	return converted, nil
 }
 
 type AccountValue struct {

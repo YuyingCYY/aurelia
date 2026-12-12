@@ -393,9 +393,9 @@ flowchart LR
   - [x] 含手續費、證交稅（台股）之買賣淨額與已實現／未實現損益計算
   - [x] 現金股利（`CASH_DIVIDEND`）與股票股利（`STOCK_DIVIDEND`）對持股數與均價的影響
 - **AI Orchestrator & Skills (`internal/modules/ai`)**
-  - [ ] System Prompt 組裝與上下文滑動視窗裁切（嚴格保留近 10 輪）
-  - [ ] Tool Calling 迴圈終止條件（一般回應結束、達 5 輪上限強制結束）
-  - [ ] PII Stripping 函式測試（確保姓名、Email、帳號、API Key 被完全濾除）
+  - [x] System Prompt 組裝與上下文滑動視窗裁切（嚴格保留近 10 輪）
+  - [x] Tool Calling 迴圈終止條件（一般回應結束、達 5 輪上限強制結束）
+  - [x] PII Stripping 函式測試（確保姓名、Email、帳號、API Key 被完全濾除）
 
 ---
 
@@ -407,15 +407,15 @@ flowchart LR
 - [x] `0` 元、負數金額、極小值（`0.0001`）、極大值（超過 10 億 `NUMERIC(18,4)` 上限前）的輸入驗證與拒絕規則
 - [x] 多筆小額除法與百分比加總的捨入誤差處理（確保無 `0.1 + 0.2 = 0.30000000000000004`）
 - [x] MoM 比較時「上期金額為 0」的除零保護（回傳 `null` 或 `N/A`，不產生 `NaN` / `Inf`）
-- [ ] 多幣別換算時若當日匯率缺失，能安全降級取最近一個交易日匯率，若完全無匯率則回傳明確錯誤而非靜默當作 1:1
+- [x] 多幣別換算時若當日匯率缺失，能安全降級取最近一個交易日匯率，若完全無匯率則回傳明確錯誤而非靜默當作 1:1
 - [x] **帳戶間轉帳邊界**：轉出與轉入為同一帳戶時拒絕（`400`）；轉帳交易嚴格不計入月支出／月收入統計與預算額度，但兩邊帳戶餘額增減總和為 0
 - [x] **財務目標與匯出入邊界（Phase 4）**：平均月儲蓄 ≤ 0 時預估達標月份回傳 `null`（防除零）；CSV 匯出對 `=`, `+`, `-`, `@` 開頭欄位進行 Formula Injection 跳脫；CSV 匯入中途發生格式錯誤時整個批次交易完整回滾
 
 #### B. 時間、日曆與時區邊界
 - [x] 固定開銷設定 `billing_day = 31`：在 4/6/9/11 月自動對齊 30 號；平年 2 月對齊 28 號；**閏年（如 2028）2 月對齊 29 號**
 - [x] 固定開銷設定 `billing_day = 29` 或 `30` 在 2 月的對齊行為
-- [ ] 跨年邊界（12/31 23:59 → 01/01 00:05 `Asia/Taipei`）的月份字串 `YYYY-MM` 與年度統計查詢
-- [ ] 美股排程 `America/New_York` 跨越 **日光節約時間 (DST)** 切換日前後的觸發時間正確性
+- [x] 跨年邊界（12/31 23:59 → 01/01 00:05 `Asia/Taipei`）的月份字串 `YYYY-MM` 與年度統計查詢
+- [x] 美股排程 `America/New_York` 跨越 **日光節約時間 (DST)** 切換日前後的觸發時間正確性
 - [x] 使用者查詢起訖日 `start_date > end_date` 或無效日期格式（如 `2026-02-30`）回傳 `400 Bad Request`
 
 #### C. 股票投資組合邊界
@@ -423,7 +423,7 @@ flowchart LR
 - [x] **全數出清後再買進**：持倉歸零後再次買入同一檔股票，平均成本必須從新買入價重新起算，不受先前歷史成本汙染
 - [x] **零股與美股碎股**：台股零股（如 `100` 股）與美股小數股（如 `0.123456` 股 `NUMERIC(18,6)`）精確計算
 - [x] **回補歷史交易**：補登一筆日期早於現有賣出紀錄的買進交易時，持倉成本重算邏輯一致
-- [ ] **空持倉 / 剛賣光**：持股數為 0 的標的不再進入排程活躍抓取清單（除非仍在 `stock_watchlist`）
+- [x] **空持倉 / 剛賣光**：持股數為 0 的標的不再進入排程活躍抓取清單（除非仍在 `stock_watchlist`）
 
 #### D. 資安、認證與租戶隔離邊界
 - [x] **IDOR 越權測試**：User B 嘗試以 User A 的 `transaction_id`、`account_id`、`recurring_id`、`conversation_id` 進行 GET/PUT/DELETE，一律回傳 `404` 或 `403`（不洩漏資源是否存在）
@@ -451,9 +451,9 @@ flowchart LR
 使用真實 **PostgreSQL 16** 與 **Redis 7**（推薦 `testcontainers-go` 或專用測試 Docker Compose），禁止用 SQLite 取代 PostgreSQL：
 
 - [x] **Migration 完整性**：對空資料庫執行 `migrate up` → 執行 `migrate down` 全退 → 再次 `migrate up` 皆無錯誤
-- [ ] **資料表約束驗證**：外鍵刪除行為、`UNIQUE` 約束（如 `net_worth_snapshots(user_id, snapshot_date)`、`stock_daily_prices(symbol, trade_date)`）生效
-- [ ] **`sqlc` 複雜查詢驗證**：多維篩選（日期 + 類別 + 多標籤 + 分頁）、活躍股票標的 `EXISTS` 查詢、窗口函數與聚合查詢結果與預期完全一致
-- [ ] **HTTP API 完整鏈路**：走過 Router → Rate Limit → JWT Auth → Tenant Context → Handler → Service → PostgreSQL，驗證統一 Response Envelope、Cookie 屬性（`HttpOnly; SameSite=Strict`）與 HTTP 狀態碼
+- [x] **資料表約束驗證**：外鍵刪除行為、`UNIQUE` 約束（如 `net_worth_snapshots(user_id, snapshot_date)`、`stock_daily_prices(symbol, trade_date)`）生效
+- [x] **`sqlc` 複雜查詢驗證**：多維篩選（日期 + 類別 + 多標籤 + 分頁）、活躍股票標的 `EXISTS` 查詢、窗口函數與聚合查詢結果與預期完全一致
+- [x] **HTTP API 完整鏈路**：走過 Router → Rate Limit → JWT Auth → Tenant Context → Handler → Service → PostgreSQL，驗證統一 Response Envelope、Cookie 屬性（`HttpOnly; SameSite=Strict`）與 HTTP 狀態碼
 - [x] **Asynq + Redis 整合**：驗證分散式鎖在併發觸發時僅允許單一 Worker 執行，以及任務失敗後正確進入重試佇列
 
 ---
@@ -509,20 +509,20 @@ E2E_BASE_URL=http://localhost:8080 pnpm exec playwright test --debug
 | **Frontend Quality & Tests** | `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build` | 是 |
 | **Playwright E2E** | Phase 收尾 PR 與合併回 `main` 時執行 `pnpm test:e2e` | Phase PR 必過 |
 
-### 5.2 單一 PR 的 Definition of Done (DoD)
+### 5.2 單一 PR 的 Definition of Done (DoD 規範模板)
 
-開立與合併每一個 PR 前，必須全部打勾：
-- [ ] 分支從最新 `main` 切出，無合併衝突，且僅涵蓋單一功能切片（不夾帶無關重構）
-- [ ] Commit 訊息符合 Conventional Commits 規範
-- [ ] 新增或修改的邏輯皆已補齊對應的 **Unit / Edge / Integration 測試**
-- [ ] 所有紅線檢查通過（無 `float` 金額運算、查詢皆帶 `user_id`、無明文密鑰或 PII 外洩）
-- [ ] 若變更了資料庫 Schema 或 API 規格，已同步更新 Migration、`sqlc`、OpenAPI 型別與對應設計文件（`docs/03`、`docs/04`）
-- [ ] GitHub Actions CI 全數綠燈，並完成 `.github/pull_request_template.md` 檢查項
+開立與合併每一個 PR 前，必須全部確認：
+- 分支從最新 `main` 切出，無合併衝突，且僅涵蓋單一功能切片（不夾帶無關重構）
+- Commit 訊息符合 Conventional Commits 規範
+- 新增或修改的邏輯皆已補齊對應的 **Unit / Edge / Integration 測試**
+- 所有紅線檢查通過（無 `float` 金額運算、查詢皆帶 `user_id`、無明文密鑰或 PII 外洩）
+- 若變更了資料庫 Schema 或 API 規格，已同步更新 Migration、`sqlc`、OpenAPI 型別與對應設計文件（`docs/03`、`docs/04`）
+- GitHub Actions CI 全數綠燈，並完成 `.github/pull_request_template.md` 檢查項
 
-### 5.3 階段發版 (Phase Release) 的 DoD
+### 5.3 階段發版 (Phase Release) 的 DoD 規範模板
 
 每完成一個 Phase（準備打 `v0.1.0-phase1`、`v0.2.0-phase2`、`v1.0.0`、`v1.1.0`）前額外確認：
-- [ ] 該階段所有 PR 切片已 Squash Merge 回 `main`
-- [ ] Playwright E2E 對應旅程全數通過
-- [ ] 以 `docker compose up --build` 完整啟動整套系統，透過 `docker stats` 確認所有容器總記憶體占用符合 **1GB RAM 低規主機預算**
-- [ ] 於 `main` 建立 Annotated Git Tag 並推送至遠端倉庫
+- 該階段所有 PR 切片已 Squash Merge 回 `main`
+- Playwright E2E 對應旅程全數通過
+- 以 `docker compose up --build` 完整啟動整套系統，透過 `docker stats` 確認所有容器總記憶體占用符合 **1GB RAM 低規主機預算**
+- 於 `main` 建立 Annotated Git Tag 並推送至遠端倉庫
