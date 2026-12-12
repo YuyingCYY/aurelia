@@ -7,6 +7,14 @@ import { Loader2, Plus, Send, Sparkles, Square, Trash2, Wrench, X } from "lucide
 import { useCopilot } from "@/components/providers/copilot-provider";
 import { aiChatApi, type ChatMessageItem, type CitationItem } from "@/lib/ai-chat";
 
+const TOOL_LABELS: Record<string, string> = {
+  get_expense_analytics: "月度花費分析",
+  get_cashflow_overview: "現金流、貸款與預算",
+  get_stock_portfolio: "台美股投資組合",
+  get_holding_detail: "個股持倉明細",
+  get_trips_overview: "旅遊與分帳紀錄",
+};
+
 function renderMarkdownBlocks(text: string) {
   const lines = text.split("\n");
   const blocks: React.ReactNode[] = [];
@@ -75,6 +83,7 @@ export function CopilotDrawer() {
   const { isOpen, closeDrawer, pendingPrompt, clearPendingPrompt } = useCopilot();
 
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [isDraftNew, setIsDraftNew] = useState(false);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [input, setInput] = useState("");
   const [streamingText, setStreamingText] = useState("");
@@ -84,6 +93,7 @@ export function CopilotDrawer() {
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const convsQuery = useQuery({
     queryKey: ["ai", "conversations"],
@@ -101,19 +111,19 @@ export function CopilotDrawer() {
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isDraftNew) return;
     const first = convsQuery.data?.[0];
     if (!activeConvId && first) {
       setActiveConvId(first.id);
       void loadMessages(first.id);
     }
-  }, [isOpen, activeConvId, convsQuery.data, loadMessages]);
+  }, [isOpen, isDraftNew, activeConvId, convsQuery.data, loadMessages]);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, streamingText, activeTool]);
+  }, [messages, streamingText, activeTool, isStreaming]);
 
   const deleteConvMut = useMutation({
     mutationFn: aiChatApi.deleteConversation,
@@ -142,6 +152,7 @@ export function CopilotDrawer() {
           const created = await aiChatApi.createConversation(trimmed.slice(0, 30));
           convId = created.id;
           setActiveConvId(convId);
+          setIsDraftNew(false);
           void qc.invalidateQueries({ queryKey: ["ai", "conversations"] });
         }
 
@@ -212,12 +223,16 @@ export function CopilotDrawer() {
     setActiveTool(null);
   };
 
-  const handleNewConversation = async () => {
+  const handleNewConversation = () => {
     if (isStreaming) return;
+    setIsDraftNew(true);
     setActiveConvId(null);
     setMessages([]);
     setStreamingText("");
+    setActiveTool(null);
     setError(null);
+    setInput("");
+    setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   if (!isOpen) return null;
@@ -238,8 +253,10 @@ export function CopilotDrawer() {
             <button
               type="button"
               onClick={handleNewConversation}
+              disabled={isStreaming}
               title="開新對話"
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-amber-300"
+              aria-label="開新對話"
+              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-amber-300 disabled:opacity-40"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -255,9 +272,15 @@ export function CopilotDrawer() {
         </header>
 
         {/* Conversation Switcher Bar */}
-        {convsQuery.data && convsQuery.data.length > 0 && (
+        {((convsQuery.data && convsQuery.data.length > 0) || isDraftNew) && (
           <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-800/80 px-3 py-2 text-xs">
-            {convsQuery.data.slice(0, 8).map((conv) => (
+            {isDraftNew && !activeConvId && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/60 bg-amber-500/15 px-2.5 py-1 text-amber-300">
+                <Sparkles className="h-3 w-3" />
+                新對話
+              </span>
+            )}
+            {(convsQuery.data ?? []).slice(0, 8).map((conv) => (
               <div
                 key={conv.id}
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 ${
@@ -269,7 +292,9 @@ export function CopilotDrawer() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsDraftNew(false);
                     setActiveConvId(conv.id);
+                    setError(null);
                     void loadMessages(conv.id);
                   }}
                   className="max-w-[120px] truncate"
@@ -349,7 +374,21 @@ export function CopilotDrawer() {
           {activeTool && (
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs text-sky-300">
               <Wrench className="h-3.5 w-3.5 animate-spin" />
-              <span>正在查詢工具：{activeTool}…</span>
+              <span>正在查詢：{TOOL_LABELS[activeTool] ?? activeTool}…</span>
+            </div>
+          )}
+
+          {isStreaming && !streamingText && (
+            <div role="status" aria-live="polite" className="flex flex-col items-start">
+              <div className="inline-flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-slate-900/90 px-3.5 py-2.5 text-xs text-slate-300">
+                <Sparkles className="h-3.5 w-3.5 animate-pulse text-amber-400" />
+                <span>{activeTool ? "AI 正在整理查詢結果" : "AI 正在思考回覆中"}</span>
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce [animation-delay:0ms]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce [animation-delay:150ms]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce [animation-delay:300ms]" />
+                </span>
+              </div>
             </div>
           )}
 
@@ -376,6 +415,7 @@ export function CopilotDrawer() {
         <form onSubmit={handleSubmit} className="border-t border-slate-800 p-3">
           <div className="flex items-center gap-2">
             <input
+              ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
