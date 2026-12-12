@@ -9,15 +9,26 @@ import { ApiClientError } from "@/lib/api-client";
 import { aiSettingsApi, updateAISettingsSchema } from "@/lib/ai-settings";
 
 const MODEL_DESCRIPTIONS: Record<string, string> = {
-  "gemini-2.5-pro": "Gemini 2.5 Pro（深度財務健檢、投資組合診斷與複雜推理，推薦）",
-  "gemini-2.5-flash": "Gemini 2.5 Flash（極速回應、日常花費摘要與收據辨識）",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite（極速低延遲、日常財務對話與收據辨識，推薦）",
+  "gemini-3.8-flash": "Gemini 3.8 Flash（高階推理、深度財務健檢與投資組合診斷）",
+  "gemini-3.1-pro-preview": "Gemini 3.1 Pro Preview（複雜多步驟推理與進階分析）",
+  "gemini-2.5-pro": "Gemini 2.5 Pro（舊版，部分新金鑰可能已停用）",
+  "gemini-2.5-flash": "Gemini 2.5 Flash（舊版，部分新金鑰可能已停用）",
 };
+
+const FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.1-pro-preview",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+];
 
 export default function AISettingsPage() {
   const qc = useQueryClient();
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [showKey, setShowKey] = useState(false);
-  const [preferredModel, setPreferredModel] = useState<"gemini-2.5-pro" | "gemini-2.5-flash">("gemini-2.5-pro");
+  const [preferredModel, setPreferredModel] = useState<string>("gemini-3.5-flash-lite");
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -28,7 +39,7 @@ export default function AISettingsPage() {
 
   useEffect(() => {
     const m = settingsQuery.data?.preferred_model;
-    if (m === "gemini-2.5-pro" || m === "gemini-2.5-flash") {
+    if (m) {
       setPreferredModel(m);
     }
   }, [settingsQuery.data?.preferred_model]);
@@ -200,14 +211,21 @@ export default function AISettingsPage() {
           </label>
           <Select
             value={preferredModel}
-            onChange={(v) => setPreferredModel(v as "gemini-2.5-pro" | "gemini-2.5-flash")}
+            onChange={(v) => setPreferredModel(v)}
             ariaLabel="偏好模型"
             buttonClassName="py-2.5"
-            options={(data?.available_models ?? ["gemini-2.5-pro", "gemini-2.5-flash"]).map((m) => ({
+            options={(data?.available_models ?? FALLBACK_MODELS).map((m) => ({
               value: m,
               label: MODEL_DESCRIPTIONS[m] ?? m,
             }))}
           />
+          {preferredModel.startsWith("gemini-2.5-") && (
+            <p className="text-xs text-amber-300/90">
+              提醒：Google 已對部分新建立的 API Key 停用 Gemini 2.5 系列，建議改選{" "}
+              <span className="font-mono">gemini-3.5-flash-lite</span> 或{" "}
+              <span className="font-mono">gemini-3.8-flash</span>。
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">

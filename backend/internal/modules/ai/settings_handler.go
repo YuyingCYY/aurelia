@@ -104,6 +104,8 @@ func (h *SettingsHandler) testConnection(c *gin.Context) {
 			httpx.Fail(c, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
 		case errors.Is(err, ErrGeminiAuthFailed):
 			httpx.Fail(c, http.StatusBadRequest, "AI_KEY_INVALID", "Gemini API Key 驗證失敗，請確認金鑰是否正確且已啟用 Generative Language API。")
+		case errors.Is(err, ErrGeminiModelNotFound):
+			httpx.Fail(c, http.StatusBadRequest, "AI_MODEL_NOT_FOUND", "所選的 Gemini 模型目前無法使用或已停用，請切換其他模型後再試。")
 		case errors.Is(err, ErrGeminiRateLimited):
 			httpx.Fail(c, http.StatusTooManyRequests, httpx.CodeRateLimited, "Gemini API 配額已達上限，請稍後再試。")
 		default:

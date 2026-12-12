@@ -16,9 +16,13 @@ import (
 )
 
 const (
-	ModelGemini25Pro   = "gemini-2.5-pro"
-	ModelGemini25Flash = "gemini-2.5-flash"
-	currentKeyVersion  = int16(1)
+	ModelGemini35FlashLite  = "gemini-3.5-flash-lite"
+	ModelGemini38Flash      = "gemini-3.8-flash"
+	ModelGemini31ProPreview = "gemini-3.1-pro-preview"
+	ModelGemini25Pro        = "gemini-2.5-pro"
+	ModelGemini25Flash      = "gemini-2.5-flash"
+	DefaultGeminiModel      = ModelGemini35FlashLite
+	currentKeyVersion       = int16(1)
 )
 
 var (
@@ -26,11 +30,17 @@ var (
 	ErrInvalidAPIKey       = errors.New("invalid gemini api key format")
 	ErrAPIKeyNotConfigured = errors.New("gemini api key is not configured")
 	ErrGeminiAuthFailed    = errors.New("gemini api key was rejected by Google AI")
+	ErrGeminiModelNotFound = errors.New("gemini model not found or unavailable")
+	ErrGeminiBadRequest    = errors.New("gemini api rejected request payload")
 	ErrGeminiRateLimited   = errors.New("gemini api quota exceeded or rate limited")
+	ErrGeminiOverloaded    = errors.New("gemini api is temporarily overloaded")
 	ErrGeminiUnavailable   = errors.New("gemini api is currently unreachable")
 )
 
 var AllowedModels = []string{
+	ModelGemini35FlashLite,
+	ModelGemini38Flash,
+	ModelGemini31ProPreview,
 	ModelGemini25Pro,
 	ModelGemini25Flash,
 }
@@ -92,6 +102,8 @@ func (t *GeminiHTTPTester) TestKey(ctx context.Context, apiKey, model string) er
 		return nil
 	case resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return ErrGeminiAuthFailed
+	case resp.StatusCode == http.StatusNotFound:
+		return ErrGeminiModelNotFound
 	case resp.StatusCode == http.StatusTooManyRequests:
 		return ErrGeminiRateLimited
 	default:

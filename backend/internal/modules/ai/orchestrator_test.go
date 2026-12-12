@@ -145,3 +145,87 @@ func TestParseGeminiSSEStream_TextToolCallsAndUsage(t *testing.T) {
 		t.Fatalf("unexpected citations: %+v", res.Citations)
 	}
 }
+
+func TestParseGeminiSSEStream_SkipsThoughtAndCapturesSignatureAndErrorChunk(t *testing.T) {
+	sseBody := strings.Join([]string{
+		`data: {"candidates":[{"content":{"parts":[{"text":"internal thinking...","thought":true},{"text":"最終回答"}]}}]}`,
+		`data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"get_stock_portfolio","args":{"market":"ALL"}},"thoughtSignature":"sig-abc-123"}]}}]}`,
+		`data: [DONE]`,
+	}, "\n")
+
+	var streamed strings.Builder
+	res, err := parseGeminiSSEStream(context.Background(), strings.NewReader(sseBody), func(delta string) {
+		streamed.WriteString(delta)
+	})
+	if err != nil {
+		t.Fatalf("parseGeminiSSEStream: %v", err)
+	}
+	if res.Text != "最終回答" || streamed.String() != "最終回答" {
+		t.Fatalf("expected thought part to be excluded, got text=%q streamed=%q", res.Text, streamed.String())
+	}
+	if len(res.ToolCalls) != 1 || res.ToolCalls[0].ThoughtSignature != "sig-abc-123" {
+		t.Fatalf("expected thoughtSignature preserved, got %+v", res.ToolCalls)
+	}
+
+	errSSE := `data: {"error":{"code":404,"message":"models/gemini-2.5-pro is not found","status":"NOT_FOUND"}}` + "\n"
+	_, err = parseGeminiSSEStream(context.Background(), strings.NewReader(errSSE), nil)
+	if !errors.Is(err, ErrGeminiModelNotFound) {
+		t.Fatalf("expected ErrGeminiModelNotFound, got %v", err)
+	}
+}
+
+func TestBuildGeminiPayload_MergesConsecutiveSameRoleAndPreservesThoughtSignature(t *testing.T) {
+	payload := buildGeminiPayload(LLMRequest{
+		Messages: []LLMMessage{
+			{Role: "ASSISTANT", Text: "orphan model turn"},
+			{Role: "USER", Text: "嗨"},
+			{Role: "USER", Text: "你好"},
+			{Role: "ASSISTANT", ToolCalls: []ToolCall{{Name: "get_trips_overview", Args: map[string]any{}, ThoughtSignature: "sig-xyz"}}},
+			{Role: "TOOL", ToolResult: &ToolResult{Name: "get_trips_overview", Output: map[string]any{"has_data": false}}},
+		},
+	})
+	contents, ok := payload["contents"].([]map[string]any)
+	if !ok {
+		t.Fatalf("contents missing or wrong type")
+	}
+	if len(contents) != 3 {
+		t.Fatalf("expected 3 merged contents (user, model, user), got %d: %+v", len(contents), contents)
+	}
+	if contents[0]["role"] != "user" {
+		t.Fatalf("expected first role=user, got %v", contents[0]["role"])
+	}
+	userParts, _ := contents[0]["parts"].([]map[string]any)
+	if len(userParts) != 2 {
+		t.Fatalf("expected 2 merged user parts, got %d", len(userParts))
+	}
+	modelParts, _ := contents[1]["parts"].([]map[string]any)
+	if len(modelParts) != 1 || modelParts[0]["thoughtSignature"] != "sig-xyz" {
+		t.Fatalf("expected thoughtSignature preserved on functionCall part, got %+v", modelParts)
+	}
+}
+
+func TestClassifyGeminiHTTPError_AndRedaction(t *testing.T) {
+	const secret = "AIzaSySecretKey123456"
+	body := []byte(`[{"error":{"code":400,"message":"API key not valid: ` + secret + `","status":"INVALID_ARGUMENT"}}]`)
+	status, msg := parseGeminiAPIError(body, secret)
+	if status != "INVALID_ARGUMENT" {
+		t.Fatalf("unexpected status: %q", status)
+	}
+	if strings.Contains(msg, secret) {
+		t.Fatalf("API key leaked in sanitized message: %q", msg)
+	}
+	if err := classifyGeminiHTTPError(400, status, msg); !errors.Is(err, ErrGeminiAuthFailed) {
+		t.Fatalf("expected ErrGeminiAuthFailed for invalid key 400, got %v", err)
+	}
+
+	nonAuth400 := classifyGeminiHTTPError(400, "INVALID_ARGUMENT", "tools schema invalid")
+	if !errors.Is(nonAuth400, ErrGeminiBadRequest) {
+		t.Fatalf("expected ErrGeminiBadRequest for schema 400, got %v", nonAuth400)
+	}
+	if err := classifyGeminiHTTPError(404, "NOT_FOUND", "model not found"); !errors.Is(err, ErrGeminiModelNotFound) {
+		t.Fatalf("expected ErrGeminiModelNotFound, got %v", err)
+	}
+	if err := classifyGeminiHTTPError(503, "UNAVAILABLE", "overloaded"); !errors.Is(err, ErrGeminiOverloaded) {
+		t.Fatalf("expected ErrGeminiOverloaded, got %v", err)
+	}
+}

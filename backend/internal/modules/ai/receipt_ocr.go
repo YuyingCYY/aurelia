@@ -186,7 +186,7 @@ func (p *GeminiReceiptParser) ParseReceipt(ctx context.Context, apiKey, model, m
 		return nil, ErrAPIKeyNotConfigured
 	}
 	if !IsAllowedModel(model) {
-		model = ModelGemini25Flash
+		model = DefaultGeminiModel
 	}
 
 	catList := "餐飲美食、交通通勤、日用採買、居家生活、醫療保健、娛樂休閒、其他支出"
@@ -248,13 +248,10 @@ func (p *GeminiReceiptParser) ParseReceipt(ctx context.Context, apiKey, model, m
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	switch {
-	case resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return nil, ErrGeminiAuthFailed
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return nil, ErrGeminiRateLimited
-	case resp.StatusCode < 200 || resp.StatusCode >= 300:
-		return nil, ErrGeminiUnavailable
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		geminiStatus, geminiMsg := parseGeminiAPIError(errBody, apiKey)
+		return nil, classifyGeminiHTTPError(resp.StatusCode, geminiStatus, geminiMsg)
 	}
 
 	var apiResp struct {
@@ -470,6 +467,8 @@ func (h *ReceiptHandler) parseReceipt(c *gin.Context) {
 			httpx.Fail(c, http.StatusBadRequest, "AI_KEY_NOT_CONFIGURED", "請先前往「設定 → AI 助理」綁定您的 Gemini API Key。")
 		case errors.Is(err, ErrGeminiAuthFailed):
 			httpx.Fail(c, http.StatusBadRequest, "AI_KEY_INVALID", "Gemini API Key 驗證失敗，請至設定頁檢查金鑰。")
+		case errors.Is(err, ErrGeminiModelNotFound):
+			httpx.Fail(c, http.StatusBadRequest, "AI_MODEL_NOT_FOUND", "所選的 Gemini 模型目前無法使用或已停用，請前往「設定 → AI 助理」切換其他模型。")
 		case errors.Is(err, ErrGeminiRateLimited):
 			httpx.Fail(c, http.StatusTooManyRequests, httpx.CodeRateLimited, "Gemini API 配額已達上限，請稍後再試。")
 		default:

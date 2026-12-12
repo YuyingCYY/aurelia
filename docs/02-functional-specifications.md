@@ -108,7 +108,7 @@
 
 ## 5. 核心模組五：AI 智慧資產助理 (AI Agent & Skills)
 
-- **BYOK (Bring Your Own Key)**：使用者於設定頁輸入自己的 Gemini API Key（支援選擇模型如 `gemini-2.5-pro` 或 `gemini-2.5-flash`），系統驗證有效後加密儲存。
+- **BYOK (Bring Your Own Key)**：使用者於設定頁輸入自己的 Gemini API Key（支援選擇模型如 `gemini-3.5-flash-lite`、`gemini-3.8-flash`、`gemini-3.1-pro-preview`，並保留舊版 `gemini-2.5-*` 相容選項），系統驗證有效後加密儲存。
 - **互動模式一：按需 AI 對話視窗 (AI Chat Drawer)**
   - 使用者可隨時以自然語言發問，例如：
     - 「幫我分析我這三個月的花費習慣，哪裡花太多了？給我一些省錢建議。」

@@ -4,7 +4,7 @@ import { authFetch } from "./auth";
 export interface AISettingsData {
   has_api_key: boolean;
   masked_api_key: string;
-  preferred_model: "gemini-2.5-pro" | "gemini-2.5-flash" | string;
+  preferred_model: string;
   available_models: string[];
 }
 
@@ -13,6 +13,14 @@ export interface AITestResult {
   model: string;
   message: string;
 }
+
+export const ALLOWED_GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.1-pro-preview",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+] as const;
 
 export const updateAISettingsSchema = z.object({
   api_key: z
@@ -23,7 +31,7 @@ export const updateAISettingsSchema = z.object({
       "Gemini API Key 長度需為 12–256 字元且不可包含空白"
     )
     .optional(),
-  preferred_model: z.enum(["gemini-2.5-pro", "gemini-2.5-flash"]),
+  preferred_model: z.enum(ALLOWED_GEMINI_MODELS),
 });
 
 export type UpdateAISettingsPayload = z.infer<typeof updateAISettingsSchema>;
