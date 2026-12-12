@@ -8,7 +8,7 @@
 
 - **不主動干擾**：系統不會在背景無故消耗使用者的 API 額度或推送冗長報告；AI 僅在使用者**主動提問**或**點擊「一鍵分析」按鈕**時觸發。
 - **資料真實性 (No Hallucination)**：AI 不憑空猜測使用者的花費或股價，而是透過後端註冊的 **Skills（Tool Calling）** 即時查詢資料庫中的精準統計與最新市場資訊，再由 Gemini 進行綜合推理與建議。
-- **BYOK (Bring Your Own Key)**：使用者於「設定 → AI 助理」填入自己的 **Google Gemini API Key**（支援選擇 `gemini-3.5-flash-lite` 快速回應、`gemini-3.8-flash` / `gemini-3.1-pro-preview` 深度分析，並向下相容 `gemini-2.5-*`）。金鑰經由 `AES-256-GCM` 加密後存於資料庫，僅在發起請求時於後端記憶體短暫解密使用。
+- **BYOK (Bring Your Own Key)**：使用者於「設定 → AI 助理」填入自己的 **Google Gemini API Key**，後端透過 `GET /api/v1/settings/ai/models` 即時同步該金鑰可用的 Gemini 模型清單（並支援手動輸入 `gemini-*` 模型代碼，不鎖死版本，未來 Gemini 4.x/新世代皆可免改碼切換）。金鑰經由 `AES-256-GCM` 加密後存於資料庫，僅在發起請求時於後端記憶體短暫解密使用。
 
 ---
 

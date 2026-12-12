@@ -21,9 +21,24 @@ func NewSettingsHandler(svc *SettingsService) *SettingsHandler {
 func (h *SettingsHandler) RegisterRoutes(v1 *gin.RouterGroup, authMW gin.HandlerFunc) {
 	g := v1.Group("/settings/ai", authMW)
 	g.GET("", h.getSettings)
+	g.GET("/models", h.listModels)
 	g.PUT("", h.updateSettings)
 	g.DELETE("/key", h.deleteAPIKey)
 	g.POST("/test", h.testConnection)
+}
+
+func (h *SettingsHandler) listModels(c *gin.Context) {
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		httpx.Fail(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "unauthorized")
+		return
+	}
+	res, err := h.svc.ListAvailableModels(c.Request.Context(), userID)
+	if err != nil {
+		httpx.Fail(c, http.StatusInternalServerError, httpx.CodeInternalError, "failed to load available AI models")
+		return
+	}
+	httpx.OK(c, res)
 }
 
 func (h *SettingsHandler) getSettings(c *gin.Context) {
