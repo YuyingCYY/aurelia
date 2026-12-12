@@ -4,8 +4,19 @@ import { authFetch } from "./auth";
 export interface AISettingsData {
   has_api_key: boolean;
   masked_api_key: string;
-  preferred_model: "gemini-2.5-pro" | "gemini-2.5-flash" | string;
+  preferred_model: string;
   available_models: string[];
+}
+
+export interface AIModelOption {
+  id: string;
+  display_name: string;
+  description?: string;
+}
+
+export interface AIModelsResponse {
+  models: AIModelOption[];
+  source: "live" | "fallback";
 }
 
 export interface AITestResult {
@@ -13,6 +24,8 @@ export interface AITestResult {
   model: string;
   message: string;
 }
+
+export const GEMINI_MODEL_ID_REGEX = /^gemini-[a-z0-9][a-z0-9._-]{1,56}$/;
 
 export const updateAISettingsSchema = z.object({
   api_key: z
@@ -23,13 +36,17 @@ export const updateAISettingsSchema = z.object({
       "Gemini API Key 長度需為 12–256 字元且不可包含空白"
     )
     .optional(),
-  preferred_model: z.enum(["gemini-2.5-pro", "gemini-2.5-flash"]),
+  preferred_model: z
+    .string()
+    .trim()
+    .regex(GEMINI_MODEL_ID_REGEX, "請輸入有效的 Gemini 模型代碼（須以 gemini- 開頭，例如 gemini-3.5-flash-lite）"),
 });
 
 export type UpdateAISettingsPayload = z.infer<typeof updateAISettingsSchema>;
 
 export const aiSettingsApi = {
   get: () => authFetch<AISettingsData>("/settings/ai"),
+  listModels: () => authFetch<AIModelsResponse>("/settings/ai/models"),
   update: (payload: UpdateAISettingsPayload) =>
     authFetch<AISettingsData>("/settings/ai", {
       method: "PUT",

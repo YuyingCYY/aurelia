@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -232,12 +233,25 @@ func (h *ChatHandler) emitStreamError(emitter *sseWriter, err error) {
 	case errors.Is(err, ErrGeminiAuthFailed):
 		code = "AI_KEY_INVALID"
 		msg = "Gemini API Key 驗證失敗，請至設定頁檢查金鑰。"
+	case errors.Is(err, ErrGeminiModelNotFound):
+		code = "AI_MODEL_NOT_FOUND"
+		msg = "所選的 Gemini 模型目前無法使用或已停用，請前往「設定 → AI 助理」切換其他模型。"
+	case errors.Is(err, ErrGeminiBadRequest):
+		code = "AI_BAD_REQUEST"
+		msg = "Gemini API 拒絕本次請求參數，請開新對話或切換模型後再試。"
 	case errors.Is(err, ErrGeminiRateLimited):
 		code = httpx.CodeRateLimited
 		msg = "Gemini API 配額已達上限，請稍後再試。"
+	case errors.Is(err, ErrGeminiOverloaded):
+		code = "AI_OVERLOADED"
+		msg = "Google Gemini 服務目前負載過高，請稍候幾秒再試。"
+	case errors.Is(err, ErrGeminiUnavailable):
+		code = "AI_UNAVAILABLE"
+		msg = "無法連線至 Google Gemini 服務，請確認網路狀態或稍後再試。"
 	case errors.Is(err, ErrConversationNotFound):
 		code = httpx.CodeNotFound
 		msg = "找不到指定的對話。"
 	}
+	slog.Warn("ai chat stream failed", slog.String("code", code), slog.Any("error", err))
 	emitter.send("error", map[string]any{"code": code, "message": msg})
 }

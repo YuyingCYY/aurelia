@@ -3,21 +3,25 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api-client";
-import { aiSettingsApi, updateAISettingsSchema } from "@/lib/ai-settings";
+import { aiSettingsApi, updateAISettingsSchema, type AIModelOption } from "@/lib/ai-settings";
 
-const MODEL_DESCRIPTIONS: Record<string, string> = {
-  "gemini-2.5-pro": "Gemini 2.5 Pro（深度財務健檢、投資組合診斷與複雜推理，推薦）",
-  "gemini-2.5-flash": "Gemini 2.5 Flash（極速回應、日常花費摘要與收據辨識）",
-};
+const FALLBACK_MODEL_OPTIONS: AIModelOption[] = [
+  { id: "gemini-3.5-flash-lite", display_name: "Gemini 3.5 Flash-Lite", description: "極速低延遲、日常財務對話與收據辨識" },
+  { id: "gemini-3.8-flash", display_name: "Gemini 3.8 Flash", description: "高階推理、深度財務健檢與投資組合診斷" },
+  { id: "gemini-3.1-pro-preview", display_name: "Gemini 3.1 Pro Preview", description: "複雜多步驟推理與進階分析" },
+  { id: "gemini-2.5-pro", display_name: "Gemini 2.5 Pro（舊版）" },
+  { id: "gemini-2.5-flash", display_name: "Gemini 2.5 Flash（舊版）" },
+];
 
 export default function AISettingsPage() {
   const qc = useQueryClient();
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [showKey, setShowKey] = useState(false);
-  const [preferredModel, setPreferredModel] = useState<"gemini-2.5-pro" | "gemini-2.5-flash">("gemini-2.5-pro");
+  const [preferredModel, setPreferredModel] = useState<string>("gemini-3.5-flash-lite");
+  const [useCustomModel, setUseCustomModel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -26,9 +30,15 @@ export default function AISettingsPage() {
     queryFn: aiSettingsApi.get,
   });
 
+  const modelsQuery = useQuery({
+    queryKey: ["settings", "ai", "models"],
+    queryFn: aiSettingsApi.listModels,
+    staleTime: 5 * 60 * 1000,
+  });
+
   useEffect(() => {
     const m = settingsQuery.data?.preferred_model;
-    if (m === "gemini-2.5-pro" || m === "gemini-2.5-flash") {
+    if (m) {
       setPreferredModel(m);
     }
   }, [settingsQuery.data?.preferred_model]);
@@ -40,6 +50,7 @@ export default function AISettingsPage() {
       setError(null);
       setSuccessMsg("已加密儲存 Gemini AI 設定（金鑰採 AES-256-GCM 保護）。");
       void qc.invalidateQueries({ queryKey: ["settings", "ai"] });
+      void qc.invalidateQueries({ queryKey: ["settings", "ai", "models"] });
     },
     onError: (err) => {
       setSuccessMsg(null);
@@ -194,20 +205,87 @@ export default function AISettingsPage() {
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="gemini-model" className="block text-sm font-medium text-slate-200">
-            偏好模型
-          </label>
-          <Select
-            value={preferredModel}
-            onChange={(v) => setPreferredModel(v as "gemini-2.5-pro" | "gemini-2.5-flash")}
-            ariaLabel="偏好模型"
-            buttonClassName="py-2.5"
-            options={(data?.available_models ?? ["gemini-2.5-pro", "gemini-2.5-flash"]).map((m) => ({
-              value: m,
-              label: MODEL_DESCRIPTIONS[m] ?? m,
-            }))}
-          />
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="gemini-model" className="block text-sm font-medium text-slate-200">
+                偏好模型
+              </label>
+              {modelsQuery.data?.source === "live" && (
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                  已從 Google 即時同步（{modelsQuery.data.models.length} 個可用）
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void modelsQuery.refetch()}
+                disabled={modelsQuery.isFetching}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-300 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3 w-3 ${modelsQuery.isFetching ? "animate-spin" : ""}`} />
+                重新取得模型清單
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseCustomModel((v) => !v)}
+                className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-300"
+              >
+                {useCustomModel ? "改用下拉清單" : "手動輸入模型代碼"}
+              </button>
+            </div>
+          </div>
+
+          {useCustomModel ? (
+            <input
+              id="gemini-model"
+              type="text"
+              value={preferredModel}
+              onChange={(e) => setPreferredModel(e.target.value)}
+              placeholder="例如 gemini-3.5-flash-lite 或 gemini-4.0-flash"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-600"
+            />
+          ) : (
+            (() => {
+              const rawModels = modelsQuery.data?.models?.length
+                ? modelsQuery.data.models
+                : FALLBACK_MODEL_OPTIONS;
+              const hasCurrent = rawModels.some((m) => m.id === preferredModel);
+              const options = [
+                ...(!hasCurrent && preferredModel
+                  ? [{ value: preferredModel, label: `${preferredModel}（目前設定）` }]
+                  : []),
+                ...rawModels.map((m) => ({
+                  value: m.id,
+                  label:
+                    m.display_name && m.display_name !== m.id
+                      ? `${m.display_name} (${m.id})`
+                      : m.id,
+                })),
+              ];
+              return (
+                <Select
+                  value={preferredModel}
+                  onChange={(v) => setPreferredModel(v)}
+                  ariaLabel="偏好模型"
+                  buttonClassName="py-2.5"
+                  options={options}
+                />
+              );
+            })()
+          )}
+
+          {data?.preferred_model && preferredModel.trim() !== data.preferred_model && (
+            <p className="text-xs text-amber-300">
+              尚未儲存模型變更（目前生效模型：<span className="font-mono">{data.preferred_model}</span>），請點擊下方「儲存設定」套用新模型。
+            </p>
+          )}
+          {preferredModel.startsWith("gemini-2.5-") && (
+            <p className="text-xs text-slate-400">
+              提醒：Google 已對部分新建立的 API Key 停用 Gemini 2.5 系列，若測試失敗請改選較新版本模型。
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">

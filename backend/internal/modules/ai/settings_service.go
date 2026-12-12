@@ -1,10 +1,16 @@
 package ai
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
+	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -16,9 +22,13 @@ import (
 )
 
 const (
-	ModelGemini25Pro   = "gemini-2.5-pro"
-	ModelGemini25Flash = "gemini-2.5-flash"
-	currentKeyVersion  = int16(1)
+	ModelGemini35FlashLite  = "gemini-3.5-flash-lite"
+	ModelGemini38Flash      = "gemini-3.8-flash"
+	ModelGemini31ProPreview = "gemini-3.1-pro-preview"
+	ModelGemini25Pro        = "gemini-2.5-pro"
+	ModelGemini25Flash      = "gemini-2.5-flash"
+	DefaultGeminiModel      = ModelGemini35FlashLite
+	currentKeyVersion       = int16(1)
 )
 
 var (
@@ -26,34 +36,168 @@ var (
 	ErrInvalidAPIKey       = errors.New("invalid gemini api key format")
 	ErrAPIKeyNotConfigured = errors.New("gemini api key is not configured")
 	ErrGeminiAuthFailed    = errors.New("gemini api key was rejected by Google AI")
+	ErrGeminiModelNotFound = errors.New("gemini model not found or unavailable")
+	ErrGeminiBadRequest    = errors.New("gemini api rejected request payload")
 	ErrGeminiRateLimited   = errors.New("gemini api quota exceeded or rate limited")
+	ErrGeminiOverloaded    = errors.New("gemini api is temporarily overloaded")
 	ErrGeminiUnavailable   = errors.New("gemini api is currently unreachable")
 )
 
+var geminiModelIDPattern = regexp.MustCompile(`^gemini-[a-z0-9][a-z0-9._-]{1,56}$`)
+
+// AllowedModels provides curated fallback model IDs when live discovery is unavailable.
 var AllowedModels = []string{
+	ModelGemini35FlashLite,
+	ModelGemini38Flash,
+	ModelGemini31ProPreview,
 	ModelGemini25Pro,
 	ModelGemini25Flash,
 }
 
+// IsValidModelID validates a Gemini model identifier by safe format rather than a hardcoded
+// allowlist, so newly released Gemini generations (3.x, 4.x, ...) work without code deploys.
+func IsValidModelID(model string) bool {
+	return geminiModelIDPattern.MatchString(strings.TrimSpace(model))
+}
+
+// IsAllowedModel checks whether a model identifier is a valid Gemini model ID.
 func IsAllowedModel(model string) bool {
-	for _, m := range AllowedModels {
-		if m == model {
-			return true
-		}
-	}
-	return false
+	return IsValidModelID(model)
 }
 
 func apiKeyAAD(userID uuid.UUID) []byte {
 	return []byte(userID.String() + ":gemini_api_key")
 }
 
-// ConnectivityTester verifies that a Gemini API key can authenticate against Google AI.
+// ModelOption represents a selectable Gemini model returned to the settings UI.
+type ModelOption struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+	Description string `json:"description,omitempty"`
+}
+
+// AvailableModelsResult returns discovered Gemini models and whether they were fetched live.
+type AvailableModelsResult struct {
+	Models []ModelOption `json:"models"`
+	Source string        `json:"source"` // "live" | "fallback"
+}
+
+// ModelLister queries Google Gemini for models accessible to a specific API key.
+type ModelLister interface {
+	ListModels(ctx context.Context, apiKey string) ([]ModelOption, error)
+}
+
+// GeminiHTTPModelLister calls GET /v1beta/models using x-goog-api-key.
+type GeminiHTTPModelLister struct {
+	Client  *http.Client
+	BaseURL string
+}
+
+func NewGeminiHTTPModelLister() *GeminiHTTPModelLister {
+	return &GeminiHTTPModelLister{
+		Client:  &http.Client{Timeout: 8 * time.Second},
+		BaseURL: "https://generativelanguage.googleapis.com",
+	}
+}
+
+func isExcludedNonChatModel(id string) bool {
+	lower := strings.ToLower(id)
+	for _, kw := range []string{"embedding", "imagen", "veo", "tts", "aqa", "robotics", "bisection", "audio-only", "native-audio"} {
+		if strings.Contains(lower, kw) {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *GeminiHTTPModelLister) ListModels(ctx context.Context, apiKey string) ([]ModelOption, error) {
+	if strings.TrimSpace(apiKey) == "" {
+		return nil, ErrAPIKeyNotConfigured
+	}
+	endpoint := fmt.Sprintf("%s/v1beta/models?pageSize=100", strings.TrimRight(l.BaseURL, "/"))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, ErrGeminiUnavailable
+	}
+	req.Header.Set("x-goog-api-key", apiKey)
+
+	resp, err := l.Client.Do(req)
+	if err != nil {
+		return nil, ErrGeminiUnavailable
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		geminiStatus, geminiMsg := parseGeminiAPIError(errBody, apiKey)
+		return nil, classifyGeminiHTTPError(resp.StatusCode, geminiStatus, geminiMsg)
+	}
+
+	var payload struct {
+		Models []struct {
+			Name                       string   `json:"name"`
+			DisplayName                string   `json:"displayName"`
+			Description                string   `json:"description"`
+			SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 512*1024)).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("decode gemini models list: %w", err)
+	}
+
+	out := make([]ModelOption, 0, len(payload.Models))
+	seen := make(map[string]bool)
+	for _, m := range payload.Models {
+		id := strings.TrimPrefix(strings.TrimSpace(m.Name), "models/")
+		if !IsValidModelID(id) || seen[id] || isExcludedNonChatModel(id) {
+			continue
+		}
+		supportsGenerate := false
+		for _, method := range m.SupportedGenerationMethods {
+			if method == "generateContent" {
+				supportsGenerate = true
+				break
+			}
+		}
+		if !supportsGenerate {
+			continue
+		}
+		seen[id] = true
+		display := strings.TrimSpace(m.DisplayName)
+		if display == "" {
+			display = id
+		}
+		out = append(out, ModelOption{
+			ID:          id,
+			DisplayName: display,
+			Description: strings.TrimSpace(m.Description),
+		})
+	}
+
+	// Sort newest generation first (reverse lexicographical puts gemini-4.x > gemini-3.x > gemini-2.5)
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ID > out[j].ID
+	})
+	return out, nil
+}
+
+func defaultModelOptions() []ModelOption {
+	return []ModelOption{
+		{ID: ModelGemini35FlashLite, DisplayName: "Gemini 3.5 Flash-Lite", Description: "極速低延遲、日常財務對話與收據辨識"},
+		{ID: ModelGemini38Flash, DisplayName: "Gemini 3.8 Flash", Description: "高階推理、深度財務健檢與投資組合診斷"},
+		{ID: ModelGemini31ProPreview, DisplayName: "Gemini 3.1 Pro Preview", Description: "複雜多步驟推理與進階分析"},
+		{ID: ModelGemini25Pro, DisplayName: "Gemini 2.5 Pro（舊版）", Description: "部分新金鑰可能已停用"},
+		{ID: ModelGemini25Flash, DisplayName: "Gemini 2.5 Flash（舊版）", Description: "部分新金鑰可能已停用"},
+	}
+}
+
+// ConnectivityTester verifies that a Gemini API key and model can actually generate responses.
 type ConnectivityTester interface {
 	TestKey(ctx context.Context, apiKey, model string) error
 }
 
-// GeminiHTTPTester performs a lightweight metadata GET against the Gemini API using x-goog-api-key.
+// GeminiHTTPTester performs a minimal 1-token generateContent check against the Gemini API
+// using x-goog-api-key so retired/restricted models fail fast instead of returning false positives.
 // Never logs or returns the raw API key in errors.
 type GeminiHTTPTester struct {
 	Client  *http.Client
@@ -62,7 +206,7 @@ type GeminiHTTPTester struct {
 
 func NewGeminiHTTPTester() *GeminiHTTPTester {
 	return &GeminiHTTPTester{
-		Client:  &http.Client{Timeout: 8 * time.Second},
+		Client:  &http.Client{Timeout: 12 * time.Second},
 		BaseURL: "https://generativelanguage.googleapis.com",
 	}
 }
@@ -71,14 +215,16 @@ func (t *GeminiHTTPTester) TestKey(ctx context.Context, apiKey, model string) er
 	if strings.TrimSpace(apiKey) == "" {
 		return ErrAPIKeyNotConfigured
 	}
-	if !IsAllowedModel(model) {
-		model = ModelGemini25Flash
+	if !IsValidModelID(model) {
+		model = DefaultGeminiModel
 	}
-	endpoint := fmt.Sprintf("%s/v1beta/models/%s", strings.TrimRight(t.BaseURL, "/"), model)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", strings.TrimRight(t.BaseURL, "/"), model)
+	bodyBytes := []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}],"generationConfig":{"maxOutputTokens":1}}`)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
 		return ErrGeminiUnavailable
 	}
+	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-goog-api-key", apiKey)
 
 	resp, err := t.Client.Do(req)
@@ -87,16 +233,21 @@ func (t *GeminiHTTPTester) TestKey(ctx context.Context, apiKey, model string) er
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	switch {
-	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return nil
-	case resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return ErrGeminiAuthFailed
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return ErrGeminiRateLimited
-	default:
-		return ErrGeminiUnavailable
 	}
+	errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	geminiStatus, geminiMsg := parseGeminiAPIError(errBody, apiKey)
+	slog.Warn("gemini connectivity test rejected",
+		slog.Int("status", resp.StatusCode),
+		slog.String("model", model),
+		slog.String("gemini_status", geminiStatus),
+		slog.String("gemini_message", geminiMsg),
+	)
+	if resp.StatusCode == http.StatusBadRequest && geminiStatus == "" && geminiMsg == "" {
+		return ErrGeminiAuthFailed
+	}
+	return classifyGeminiHTTPError(resp.StatusCode, geminiStatus, geminiMsg)
 }
 
 type AISettingsDTO struct {
@@ -116,6 +267,7 @@ type SettingsService struct {
 	q      *sqlc.Queries
 	cipher *crypto.Cipher
 	tester ConnectivityTester
+	lister ModelLister
 }
 
 func NewSettingsService(pool *pgxpool.Pool, cipher *crypto.Cipher, tester ConnectivityTester) *SettingsService {
@@ -126,7 +278,33 @@ func NewSettingsService(pool *pgxpool.Pool, cipher *crypto.Cipher, tester Connec
 		q:      sqlc.New(pool),
 		cipher: cipher,
 		tester: tester,
+		lister: NewGeminiHTTPModelLister(),
 	}
+}
+
+// ListAvailableModels fetches the live list of generateContent-capable Gemini models for the user's
+// stored BYOK API key, falling back gracefully to curated defaults when no key is configured or
+// the upstream API is temporarily unreachable.
+func (s *SettingsService) ListAvailableModels(ctx context.Context, userID uuid.UUID) (*AvailableModelsResult, error) {
+	apiKey, _, err := s.ResolveCredentials(ctx, userID)
+	if err != nil || s.lister == nil {
+		return &AvailableModelsResult{
+			Models: defaultModelOptions(),
+			Source: "fallback",
+		}, nil
+	}
+	models, err := s.lister.ListModels(ctx, apiKey)
+	if err != nil || len(models) == 0 {
+		slog.Warn("gemini live model discovery failed, using fallback list", slog.Any("error", err))
+		return &AvailableModelsResult{
+			Models: defaultModelOptions(),
+			Source: "fallback",
+		}, nil
+	}
+	return &AvailableModelsResult{
+		Models: models,
+		Source: "live",
+	}, nil
 }
 
 func (s *SettingsService) GetSettings(ctx context.Context, userID uuid.UUID) (*AISettingsDTO, error) {
@@ -147,8 +325,8 @@ func (s *SettingsService) UpdateSettings(ctx context.Context, userID uuid.UUID, 
 	if model == "" {
 		model = current.GeminiPreferredModel
 	}
-	if !IsAllowedModel(model) {
-		return nil, fmt.Errorf("%w: must be one of %s", ErrInvalidModel, strings.Join(AllowedModels, ", "))
+	if !IsValidModelID(model) {
+		return nil, fmt.Errorf("%w: model ID must start with gemini- (e.g. gemini-3.5-flash-lite)", ErrInvalidModel)
 	}
 
 	if apiKey != nil && strings.TrimSpace(*apiKey) != "" {
@@ -238,8 +416,8 @@ func (s *SettingsService) TestConnection(ctx context.Context, userID uuid.UUID, 
 		}
 	}
 
-	if !IsAllowedModel(model) {
-		return nil, fmt.Errorf("%w: must be one of %s", ErrInvalidModel, strings.Join(AllowedModels, ", "))
+	if !IsValidModelID(model) {
+		return nil, fmt.Errorf("%w: model ID must start with gemini- (e.g. gemini-3.5-flash-lite)", ErrInvalidModel)
 	}
 
 	if err := s.tester.TestKey(ctx, key, model); err != nil {
