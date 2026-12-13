@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 
+	"github.com/YuyingCYY/aurelia/backend/internal/db/sqlc"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/auth"
 	"github.com/YuyingCYY/aurelia/backend/internal/modules/portfolio"
 	"github.com/YuyingCYY/aurelia/backend/internal/platform/cache"
@@ -157,5 +158,93 @@ func TestWorkerIntegration_FallbackHolidayLockAndFX(t *testing.T) {
 	runs, err := runner.ListRecentJobRuns(ctx, 10)
 	if err != nil || len(runs) < 3 {
 		t.Fatalf("expected >=3 job runs, got len=%d err=%v", len(runs), err)
+	}
+}
+
+func containsSymbol(list []string, target string) bool {
+	for _, s := range list {
+		if s == target {
+			return true
+		}
+	}
+	return false
+}
+
+func TestListActiveSymbolsByMarket_ExcludesSoldOutUnlessWatchlisted(t *testing.T) {
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		dbURL = "postgres://aurelia:aurelia_dev_password@localhost:5432/aurelia?sslmode=disable"
+	}
+
+	ctx := context.Background()
+	pool, err := db.NewPool(ctx, dbURL)
+	if err != nil {
+		t.Fatalf("connect postgres: %v", err)
+	}
+	defer pool.Close()
+
+	cipher, _ := crypto.NewAESGCM([]byte("0123456789abcdef0123456789abcdef"))
+	authSvc := auth.NewService(pool, auth.NewTokenManager("test-secret-32-chars-minimum-len!!"), cipher)
+	reg, err := authSvc.Register(ctx, fmt.Sprintf("sold-%s@aurelia.test", uuid.NewString()[:8]), "Str0ngP@ssword!", "SoldOutUser", "TWD", "Asia/Taipei", auth.ClientMeta{})
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+
+	portSvc := portfolio.NewService(pool)
+	q := sqlc.New(pool)
+	sym := strings.ToUpper(fmt.Sprintf("SLD%s", uuid.NewString()[:4]))
+
+	// 1. Buy 10 shares -> MUST appear in active symbols list
+	if _, err := portSvc.CreateTransaction(ctx, reg.User.ID, portfolio.CreateStockTxInput{
+		Symbol:   sym,
+		Market:   "US",
+		SecurityName: "SoldOut Corp",
+		Currency: "USD",
+		Action:   "BUY",
+		Shares:   "10",
+		Price:    "100",
+		TxDate:   "2026-12-01",
+	}); err != nil {
+		t.Fatalf("buy: %v", err)
+	}
+	active, err := q.ListActiveSymbolsByMarket(ctx, "US")
+	if err != nil {
+		t.Fatalf("ListActiveSymbolsByMarket after buy: %v", err)
+	}
+	if !containsSymbol(active, sym) {
+		t.Fatalf("expected %s to be active while held", sym)
+	}
+
+	// 2. Sell all 10 shares (0 remaining) -> MUST drop out of active symbols list
+	if _, err := portSvc.CreateTransaction(ctx, reg.User.ID, portfolio.CreateStockTxInput{
+		Symbol:   sym,
+		Market:   "US",
+		SecurityName: "SoldOut Corp",
+		Currency: "USD",
+		Action:   "SELL",
+		Shares:   "10",
+		Price:    "120",
+		TxDate:   "2026-12-02",
+	}); err != nil {
+		t.Fatalf("sell all: %v", err)
+	}
+	active, err = q.ListActiveSymbolsByMarket(ctx, "US")
+	if err != nil {
+		t.Fatalf("ListActiveSymbolsByMarket after sell all: %v", err)
+	}
+	if containsSymbol(active, sym) {
+		t.Fatalf("expected sold-out symbol %s to be excluded from active sync list", sym)
+	}
+
+	// 3. Re-add to watchlist -> MUST re-enter active symbols list even with 0 held shares
+	if err := portSvc.AddWatchlist(ctx, reg.User.ID, sym, "US", "SoldOut Corp", "USD"); err != nil {
+		t.Fatalf("add watchlist: %v", err)
+	}
+	active, err = q.ListActiveSymbolsByMarket(ctx, "US")
+	if err != nil {
+		t.Fatalf("ListActiveSymbolsByMarket after watchlist: %v", err)
+	}
+	if !containsSymbol(active, sym) {
+		t.Fatalf("expected watchlisted symbol %s to be included in active sync list", sym)
 	}
 }

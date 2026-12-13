@@ -1,6 +1,7 @@
 package wealth
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/shopspring/decimal"
@@ -100,5 +101,30 @@ func TestEvaluateBudgetStatus_Thresholds(t *testing.T) {
 			t.Fatalf("spent=%s threshold=%d -> got status=%s pct=%s, want status=%s pct=%s",
 				tc.spent, tc.threshold, eval.Status, eval.UsagePercent.StringFixed(2), tc.wantStat, tc.wantPct)
 		}
+	}
+}
+
+func TestFXTable_ConvertStrict_MissingRateReturnsExplicitError(t *testing.T) {
+	fx := FXTable{
+		"USD/TWD": decimal.RequireFromString("32.15"),
+		"USD/JPY": decimal.RequireFromString("150.00"),
+	}
+
+	// Same currency always succeeds
+	got, err := fx.ConvertStrict(decimal.NewFromInt(100), "TWD", "TWD")
+	if err != nil || !got.Equal(decimal.RequireFromString("100.0000")) {
+		t.Fatalf("same currency failed: got=%s err=%v", got, err)
+	}
+
+	// Cross-rate via USD (JPY -> USD -> TWD) succeeds
+	got, err = fx.ConvertStrict(decimal.NewFromInt(1500), "JPY", "TWD")
+	if err != nil || !got.Equal(decimal.RequireFromString("321.5000")) {
+		t.Fatalf("JPY->TWD cross rate failed: got=%s err=%v", got, err)
+	}
+
+	// Completely missing currency MUST return ErrFXRateUnavailable, never silently 1:1
+	_, err = fx.ConvertStrict(decimal.NewFromInt(100), "EUR", "TWD")
+	if !errors.Is(err, ErrFXRateUnavailable) {
+		t.Fatalf("expected ErrFXRateUnavailable for missing EUR/TWD rate, got %v", err)
 	}
 }

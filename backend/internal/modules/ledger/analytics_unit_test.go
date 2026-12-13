@@ -46,3 +46,55 @@ func TestComputePreviousPeriod_CrossYearAndLeapYear(t *testing.T) {
 		t.Fatalf("leap-year prev period mismatch: %s..%s", ps.Format("2006-01-02"), pe.Format("2006-01-02"))
 	}
 }
+
+func TestCrossYearBoundary_AsiaTaipei(t *testing.T) {
+	taipei, err := time.LoadLocation("Asia/Taipei")
+	if err != nil {
+		taipei = time.FixedZone("CST", 8*3600)
+	}
+
+	cases := []struct {
+		name      string
+		ts        time.Time
+		wantYM    string
+		wantYear  int
+		wantPrevS string
+		wantPrevE string
+	}{
+		{
+			name:      "2026-12-31 23:59 Asia/Taipei stays in 2026-12",
+			ts:        time.Date(2026, 12, 31, 23, 59, 0, 0, taipei),
+			wantYM:    "2026-12",
+			wantYear:  2026,
+			wantPrevS: "2026-11-01",
+			wantPrevE: "2026-11-30",
+		},
+		{
+			name:      "2027-01-01 00:05 Asia/Taipei rolls into 2027-01 (even though UTC is still 2026-12-31 16:05)",
+			ts:        time.Date(2027, 1, 1, 0, 5, 0, 0, taipei),
+			wantYM:    "2027-01",
+			wantYear:  2027,
+			wantPrevS: "2026-12-01",
+			wantPrevE: "2026-12-31",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			local := tc.ts.In(taipei)
+			if gotYM := local.Format("2006-01"); gotYM != tc.wantYM {
+				t.Fatalf("YYYY-MM = %s, want %s", gotYM, tc.wantYM)
+			}
+			if local.Year() != tc.wantYear {
+				t.Fatalf("year = %d, want %d", local.Year(), tc.wantYear)
+			}
+			monthStart := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, time.UTC)
+			monthEnd := monthStart.AddDate(0, 1, -1)
+			ps, pe := ComputePreviousPeriod(monthStart, monthEnd)
+			if ps.Format("2006-01-02") != tc.wantPrevS || pe.Format("2006-01-02") != tc.wantPrevE {
+				t.Fatalf("prev period = %s..%s, want %s..%s",
+					ps.Format("2006-01-02"), pe.Format("2006-01-02"), tc.wantPrevS, tc.wantPrevE)
+			}
+		})
+	}
+}
